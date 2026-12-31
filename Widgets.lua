@@ -177,6 +177,18 @@ function ns.CreateCountBox(parent, onChange)
   return box
 end
 
+-- Gives a row its highlight and row.selected, a texture to show while it's selected.
+function ns.StyleRow(row)
+  row.selected = row:CreateTexture(nil, "BACKGROUND")
+  row.selected:SetAllPoints()
+  row.selected:SetColorTexture(1, 0.82, 0, 0.18)
+  row.selected:Hide()
+  local highlight = row:CreateTexture(nil, "HIGHLIGHT")
+  highlight:SetAllPoints()
+  highlight:SetColorTexture(1, 1, 1, 0.08)
+  row:SetScript("PreClick", FinishEditing) -- before the click selects something else
+end
+
 local SCROLL_EDGE, SCROLL_DELAY = 14, 0.15 -- dragging this close to the edge scrolls
 local DROP_MARGIN = 30 -- dropping further away than this cancels
 
@@ -276,13 +288,7 @@ function ns.CreateList(parent, rowHeight, build, update, onMove)
   view:SetElementInitializer("Button", function(row, data)
     if not row.built then
       row.built = true
-      row.selected = row:CreateTexture(nil, "BACKGROUND")
-      row.selected:SetAllPoints()
-      row.selected:SetColorTexture(1, 0.82, 0, 0.18)
-      row.selected:Hide()
-      local highlight = row:CreateTexture(nil, "HIGHLIGHT")
-      highlight:SetAllPoints()
-      highlight:SetColorTexture(1, 1, 1, 0.08)
+      ns.StyleRow(row)
       build(row)
       if setUpDragging then setUpDragging(row) end
     end

@@ -104,7 +104,7 @@ end
 function ns.SetUpKeepList()
   local keepList = ns.db.keepList or { recipes = {} }
   ns.db.keepList = keepList
-  keepList.name = "Keep in bags"
+  keepList.name = "Keep in Bags"
   keepList.targets = keepList.targets or {}
   -- Before 1.12 every list had its own numbers for this. Takes them over, the highest if there are several.
   for _, list in ipairs(ns.db.lists) do

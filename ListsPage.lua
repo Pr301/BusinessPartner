@@ -5,7 +5,7 @@ local _, ns = ...
 
 local COINS, BAG = "INV_Misc_Coin_01", "INV_Misc_Bag_08" -- the bank and the bags
 
-local page, listNames, recipeList, title, emptyText, dropTarget, hideMetBox, keepButton, targetHeading
+local page, listNames, recipeList, title, emptyText, dropTarget, hideMetBox, addAll, keepButton, targetHeading
 local keepHint -- explains the keep list while it's selected
 local bankButtons, bankIcons = {}, {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
@@ -23,17 +23,21 @@ StaticPopupDialogs.BUSINESSPARTNER_DELETE_LIST = {
   preferredIndex = 3,
 }
 
+local function BuildNameRow(row)
+  row.count = ns.CreateText(row, nil, "RIGHT")
+  row.count:SetPoint("RIGHT", -6, 0)
+  row.name = ns.CreateText(row, "GameFontNormal")
+  row.name:SetPoint("LEFT", 8, 0)
+  row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+end
+
 local function CreateNamePanel()
   local panel = ns.CreatePanel(page)
   panel:SetPoint("TOPLEFT", 8, -34)
-  panel:SetPoint("BOTTOMLEFT", 8, 8)
+  panel:SetPoint("BOTTOMLEFT", 8, 54)
   panel:SetWidth(190)
   listNames = ns.CreateList(panel, 24, function(row)
-    row.count = ns.CreateText(row, nil, "RIGHT")
-    row.count:SetPoint("RIGHT", -6, 0)
-    row.name = ns.CreateText(row, "GameFontNormal")
-    row.name:SetPoint("LEFT", 8, 0)
-    row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+    BuildNameRow(row)
     row:SetScript("OnClick", function(self)
       selectedList = self.data.list
       ns.Refresh()
@@ -51,16 +55,42 @@ local function CreateNamePanel()
   end)
   add:SetPoint("TOPLEFT", 8, -8)
   -- Below the lists, but it doesn't scroll with them.
-  keepButton = ns.CreateIconButton(panel, "", 178, "Keep in bags",
-    "How many of an item always stay in your bags, whichever list you move to the bank.", function()
+  keepButton = CreateFrame("Button", nil, panel)
+  keepButton:SetPoint("BOTTOMLEFT", 6, 6)
+  keepButton:SetPoint("BOTTOMRIGHT", -22, 6)
+  keepButton:SetHeight(24)
+  ns.StyleRow(keepButton)
+  BuildNameRow(keepButton)
+  local line = panel:CreateTexture(nil, "ARTWORK")
+  line:SetPoint("BOTTOMLEFT", keepButton, "TOPLEFT", 0, 2)
+  line:SetPoint("BOTTOMRIGHT", keepButton, "TOPRIGHT", 0, 2)
+  line:SetHeight(1)
+  line:SetColorTexture(1, 0.82, 0, 0.4)
+  keepButton:SetScript("OnClick", function()
     selectedList = ns.db.keepList
     ns.Refresh()
   end)
-  keepButton:SetPoint("BOTTOMLEFT", 6, 6)
+  keepButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Keep in Bags")
+    GameTooltip:AddLine("How many of an item always stay in your bags, whichever list you move to the bank.",
+      1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  keepButton:SetScript("OnLeave", GameTooltip_Hide)
 end
 
 -- Where the columns after the name are: their centers, but the left edge for the counts.
 local COLUMN = { target = 327, shop = 396, all = 433, counts = 463 }
+
+-- Shows how many items the button would add. While a target is being typed, that entry and target are given.
+local function UpdateAddAll(typedID, typedTarget)
+  local total = 0
+  for _, id in ipairs(selectedList and selectedList.recipes or {}) do
+    total = total + ns.MissingForTarget(selectedList, id, id == typedID and typedTarget or nil)
+  end
+  addAll:SetText(total .. " " .. ns.IconText("cart", 14) .. " Add All")
+end
 
 -- Shows how many are missing for a target on the row's cart button.
 local function UpdateShopButton(row, target)
@@ -82,7 +112,11 @@ local function BuildRecipeRow(row)
   row.target = ns.CreateNumberBox(row, 1, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
   row.target:SetPoint("RIGHT", row, "LEFT", COLUMN.target + 40, 0)
   row.target:HookScript("OnTextChanged", function(self, isTyping)
-    if isTyping then UpdateShopButton(row, math.max(1, tonumber(self:GetText()) or self.count)) end
+    if isTyping then
+      local target = math.max(1, tonumber(self:GetText()) or self.count)
+      UpdateShopButton(row, target)
+      UpdateAddAll(row.data.id, target)
+    end
   end)
   row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
   row.stock:SetPoint("RIGHT", row.target, "LEFT", -10, 0)
@@ -190,7 +224,7 @@ local function CreateRecipePanel()
 
   local panel = ns.CreatePanel(page)
   panel:SetPoint("TOPLEFT", 206, -54)
-  panel:SetPoint("BOTTOMRIGHT", -8, 54)
+  panel:SetPoint("BOTTOMRIGHT", -8, 40)
   recipeList = ns.CreateList(panel, 38, BuildRecipeRow, UpdateRecipeRow, function(data, before)
     ns.MoveBefore(selectedList.recipes, data.id, before and before.id)
   end)
@@ -222,7 +256,7 @@ local function CreateRecipePanel()
     end
   end)
 
-  local addAll = ns.CreateIconButton(page, ns.IconText("cart", 14) .. " Add missing", 130,
+  addAll = ns.CreateIconButton(page, "", 130,
     "Add missing to shopping list",
     "Puts what it takes to reach the targets on your shopping list.", function()
     local anyMissing = false
@@ -231,30 +265,31 @@ local function CreateRecipePanel()
     end
     if not anyMissing then ns.Print("You already have everything on " .. selectedList.name .. ".") end
   end)
-  addAll:SetPoint("BOTTOMRIGHT", -10, 17)
-  -- The coins (bank) and the bag, with an arrow for each direction between them.
+  addAll:SetPoint("BOTTOMRIGHT", -10, 12)
+  -- Below the lists: the coins (bank) and the bag, with an arrow for each direction between them.
   local coins, bag = CreateBankIcon(COINS), CreateBankIcon(BAG)
   local toBags = CreateBankButton("arrow", "Bank to bags",
     "Fill your bags up to the targets, or with the whole stock where All is checked.", false)
   local toBank = CreateBankButton("arrow-left", "Bags to bank",
     "Move the target quantities to the bank, or the whole stock where All is checked.\n"
-    .. "What's on Keep in bags stays in your bags.", true)
-  coins:SetPoint("BOTTOMLEFT", 208, 8)
+    .. "What's on Keep in Bags stays in your bags.", true)
+  coins:SetPoint("BOTTOMLEFT", 39, 8)
   toBags:SetPoint("TOPLEFT", coins, "TOPRIGHT", 4, 0)
   toBank:SetPoint("BOTTOMLEFT", coins, "BOTTOMRIGHT", 4, 0)
   bag:SetPoint("LEFT", coins, "RIGHT", 48, 0)
-  hideMetBox = ns.CreateCheckbox(page, ns.IconText("eye", 16) .. " Only missing", function(checked)
+  hideMetBox = ns.CreateCheckbox(page, ns.IconText("eye", 16) .. " Only Missing", function(checked)
     ns.charDB.hideTargetMet = checked
     ns.Refresh()
   end)
   hideMetBox:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Only missing")
+    GameTooltip:SetText("Only Missing")
     GameTooltip:AddLine("Hides items if you have the target quantity in your bags and bank.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   hideMetBox:SetScript("OnLeave", GameTooltip_Hide)
-  hideMetBox:SetPoint("LEFT", bag, "RIGHT", 12, 0)
+  hideMetBox:SetSize(20, 20)
+  hideMetBox:SetPoint("LEFT", recipeList, "TOPLEFT", 2, 17) -- where the items' column heading would be
   ownListButtons = { delete, rename }
   listButtons = { addAll, coins, toBags, toBank, bag, hideMetBox, unpack(headings) }
 end
@@ -280,8 +315,10 @@ function ns.CreateListsPage(parent)
     recipeList:SetItems(recipes)
 
     title:SetText((isKeepList and ns.ItemIconText(BAG, 18) .. " " or "") .. (selectedList and selectedList.name or ""))
-    keepButton:SetText(string.format("%s Keep in bags (%d)", ns.ItemIconText(BAG, 14), #ns.db.keepList.recipes))
-    if isKeepList then keepButton:LockHighlight() else keepButton:UnlockHighlight() end
+    keepButton.name:SetText(ns.ItemIconText(BAG, 14) .. " " .. ns.db.keepList.name)
+    keepButton.count:SetText(tostring(#ns.db.keepList.recipes))
+    keepButton.selected:SetShown(isKeepList)
+    UpdateAddAll()
     keepHint:SetShown(isKeepList)
     targetHeading:SetText(isKeepList and "Keep" or "Target")
     for _, button in ipairs(ownListButtons) do button:SetShown(selectedList ~= nil and not isKeepList) end
