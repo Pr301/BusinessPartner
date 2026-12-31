@@ -88,10 +88,10 @@ local function BuildRecipeRow(row)
     ns.ShopForTarget(selectedList, self.data.id)
   end)
   row.shop:SetPoint("RIGHT", row.remove, "LEFT", -4, 0)
-  row.target = ns.CreateCountBox(row, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
-  row.target:SetPoint("RIGHT", row.shop, "LEFT", -28, 0)
+  row.target = ns.CreateNumberBox(row, 1, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
+  row.target:SetPoint("RIGHT", row.shop, "LEFT", -8, 0)
   row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
-  row.stock:SetPoint("RIGHT", row.target.minus, "LEFT", -4, 0)
+  row.stock:SetPoint("RIGHT", row.target, "LEFT", -10, 0)
 
   row:SetScript("OnClick", function(self)
     if not ns.HandleItemClick(ns.ItemOf(self.data.id)) then ns.ShowRecipe(self.data.id) end
@@ -169,7 +169,7 @@ local function CreateRecipePanel()
   recipeList:SetPoint("BOTTOMRIGHT", -22, 6)
   -- Column headings, centered above what they're for.
   local headings = {}
-  for i, heading in ipairs({ { "All", "TOPLEFT", 304 }, { "Keep", "TOPLEFT", 363 }, { "Target", "TOPRIGHT", -94 } }) do
+  for i, heading in ipairs({ { "All", "TOPLEFT", 304 }, { "Keep", "TOPLEFT", 363 }, { "Target", "TOPRIGHT", -74 } }) do
     headings[i] = ns.CreateText(page, "GameFontNormalSmall", "CENTER")
     headings[i]:SetPoint("BOTTOM", recipeList, heading[2], heading[3], 9)
     headings[i]:SetText(heading[1])
