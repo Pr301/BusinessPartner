@@ -100,11 +100,16 @@ local function BuildRecipeRow(row)
   row:SetScript("OnLeave", GameTooltip_Hide)
 end
 
+-- Green with the target in stock, yellow if some are missing, red if more than two thirds are.
+local function TargetColor(stock, target)
+  local missing = target - stock
+  return missing <= 0 and ns.MET_COLOR or missing * 3 > target * 2 and ns.MISSING_COLOR or { 1, 0.82, 0 }
+end
+
 local function UpdateRecipeRow(row, data)
   local recipe, item = ns.Recipe(data.id), ns.ItemOf(data.id)
   row.icon:SetTexture(ns.EntryIcon(data.id))
   row.name:SetText(ns.EntryName(data.id))
-  row.name:SetTextColor(unpack(ns.RecipeColor(data.id)))
   local target = ns.Target(selectedList, data.id)
   row.target:SetCount(target)
   row.whole:SetShown(item ~= nil)
@@ -115,12 +120,15 @@ local function UpdateRecipeRow(row, data)
 
   local info, stock = recipe and ns.db.professions[ns.SkillOf(data.id)].name
     or ns.IsPlainItem(data.id) and "Not crafted" or "", ""
+  local color = { 1, 1, 1 } -- enchants can't be in stock
   if item then
     local bags, bank = ns.CountInBags(item), ns.CountInBank(item)
     info = string.format("%s, %d in bags, %d in bank", info, bags, bank)
     stock = bags + bank .. " /"
-    row.stock:SetTextColor(unpack(bags + bank >= target and ns.MET_COLOR or ns.MISSING_COLOR))
+    color = TargetColor(bags + bank, target)
   end
+  row.name:SetTextColor(unpack(color))
+  row.stock:SetTextColor(unpack(color))
   local wanted = ns.ShoppingCount(data.id)
   if wanted > 0 then info = info .. ", " .. wanted .. " on shopping list" end
   row.info:SetText(info)
