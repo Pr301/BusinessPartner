@@ -97,13 +97,13 @@ local function Pass()
   C_Timer.After(PASS_DELAY, Pass)
 end
 
--- Moves everything the list's recipes make, however many there are.
+-- Moves all of the list's items, however many there are.
 function ns.MoveListItems(list, toBank)
   if job or not ns.IsBankOpen() then return end
   local items = {}
   for _, id in ipairs(list.recipes) do
-    local recipe = ns.Recipe(id)
-    if recipe and recipe.item then items[recipe.item] = true end
+    local item = ns.ItemOf(id)
+    if item then items[item] = true end
   end
   job = { items = items, from = toBank and BAGS or BANK, to = toBank and BANK or BAGS, idle = 0 }
   local _, total = FindStacks(job.from)

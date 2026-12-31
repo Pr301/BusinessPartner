@@ -22,6 +22,7 @@ function ns.BankHint(have, bank)
 end
 
 function ns.RecipeColor(id)
+  if ns.IsPlainItem(id) then return { 1, 1, 1 } end
   local difficulty = ns.Difficulty(id)
   if difficulty then return DIFFICULTY_COLORS[difficulty] or DIFFICULTY_COLORS[3] end
   return ns.IsKnownByAnyone(id) and ALT_COLOR or UNKNOWN_COLOR
@@ -181,9 +182,9 @@ function ns.ShowItemTooltip(owner, itemID, hint)
 end
 
 function ns.ShowRecipeTooltip(owner, id)
-  local recipe = ns.Recipe(id)
-  if not recipe then return end
-  if recipe.item then return ns.ShowItemTooltip(owner, recipe.item) end
+  local item = ns.ItemOf(id)
+  if item then return ns.ShowItemTooltip(owner, item) end
+  if not ns.Recipe(id) then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetSpellByID(id)
   GameTooltip:Show()
@@ -202,6 +203,43 @@ function ns.MaterialHint(material)
     hint = (hint and hint .. "\n" or "") .. "Click to put the missing ones on your shopping list."
   end
   return hint
+end
+
+-- The item being dragged, from your bags, bank, equipment or a merchant.
+local function DraggedItem()
+  local kind, id = GetCursorInfo()
+  if kind == "item" then return id end
+  if kind == "merchant" then return GetMerchantItemID(id) end
+end
+
+-- Covers a panel while an item is being dragged. onDrop(itemID) is called if it's dropped there.
+-- Call Update to show or hide it; text() gives its label, or nil if nothing can be dropped now.
+function ns.CreateDropTarget(panel, text, onDrop)
+  local target = CreateFrame("Button", nil, panel)
+  target:SetAllPoints()
+  target:SetFrameLevel(panel:GetFrameLevel() + 100) -- above the rows, so they don't catch the drop
+  target:Hide()
+  local shade = target:CreateTexture(nil, "BACKGROUND")
+  shade:SetAllPoints()
+  shade:SetColorTexture(0.05, 0.15, 0.05, 0.85)
+  local label = ns.CreateText(target, "GameFontNormalLarge", "CENTER")
+  label:SetPoint("CENTER")
+
+  local function Drop()
+    local itemID = DraggedItem()
+    ClearCursor() -- puts it back where it came from
+    target:Hide()
+    if itemID then onDrop(itemID) end
+  end
+  target:SetScript("OnReceiveDrag", Drop)
+  target:SetScript("OnClick", Drop) -- picked up with a click instead of dragged
+
+  function target:Update()
+    local caption = not ns.IsMovingItems() and DraggedItem() and text()
+    label:SetText(caption or "")
+    self:SetShown(caption ~= nil and caption ~= false)
+  end
+  return target
 end
 
 ---------------------------------------------------------------------------

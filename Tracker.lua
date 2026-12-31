@@ -78,14 +78,15 @@ local function RefreshLines()
     return line
   end
 
-  Add("title", "Items to make")
   for _, entry in ipairs(ns.charDB.shopping) do
-    local recipe = ns.Recipe(entry.id)
-    Add("open", entry.n .. " " .. (recipe and recipe.name or "Recipe " .. entry.id)).recipe = entry.id
+    if not ns.IsPlainItem(entry.id) then -- those are listed with the materials
+      if index == 0 then Add("title", "Items to make") end
+      Add("open", entry.n .. " " .. ns.EntryName(entry.id)).recipe = entry.id
+    end
   end
   local materials = ns.Materials()
   if #materials > 0 then
-    y = y + 6
+    if index > 0 then y = y + 6 end
     Add("title", "Materials")
     for _, material in ipairs(materials) do
       local total = ns.MaterialTotal(material)

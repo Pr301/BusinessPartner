@@ -22,9 +22,11 @@ Names have the usual difficulty colors. Blue recipes are known by another of you
 
 Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. Lists and their targets are shared by all your characters.
 
-Set a target for each recipe: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
+You can also drag any item from your bags, bank or a merchant onto a list. If one of your characters can make it, its recipe is added; otherwise the item itself is. On the shopping list, such items are something to buy or gather: they're counted with the materials and disappear once you have enough.
 
-While your bank is open, **Bank to bags** and **Bags to bank** move everything the list's recipes make, all of it and not only up to the target. Special bags such as quivers and reagent bags aren't filled.
+Set a target for everything on a list: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
+
+While your bank is open, **Bank to bags** and **Bags to bank** move everything on the list, all of it and not only up to the target. Special bags such as quivers and reagent bags aren't filled.
 
 ### Shopping list
 

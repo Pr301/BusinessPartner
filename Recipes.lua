@@ -77,6 +77,15 @@ function ns.ProducerOf(itemID)
   return ids[1]
 end
 
+-- The same, but only if one of your characters knows a recipe.
+function ns.KnownProducerOf(itemID)
+  local id = ns.ProducerOf(itemID)
+  if not id or ns.IsKnown(id) then return id end
+  for _, other in ipairs(producers[itemID]) do
+    if ns.IsKnownByAnyone(other) then return other end
+  end
+end
+
 function ns.ItemName(itemID)
   local name = C_Item.GetItemNameByID(itemID)
   if name then return name end

@@ -50,8 +50,7 @@ local function BuildEntryRow(row)
   row.count:SetPoint("RIGHT", row.remove, "LEFT", -28, 0)
 
   row:SetScript("OnClick", function(self)
-    local recipe = ns.Recipe(self.data.id)
-    if recipe and not ns.HandleItemClick(recipe.item) then ns.ShowRecipe(self.data.id) end
+    if not ns.HandleItemClick(ns.ItemOf(self.data.id)) then ns.ShowRecipe(self.data.id) end
   end)
   row:SetScript("OnEnter", function(self) ns.ShowRecipeTooltip(self, self.data.id) end)
   row:SetScript("OnLeave", GameTooltip_Hide)
@@ -59,10 +58,13 @@ end
 
 local function UpdateEntryRow(row, data)
   local recipe = ns.Recipe(data.id)
-  row.icon:SetTexture(recipe and recipe.icon)
-  row.name:SetText(recipe and recipe.name or "Recipe " .. data.id)
+  row.icon:SetTexture(ns.EntryIcon(data.id))
+  row.name:SetText(ns.EntryName(data.id))
   row.name:SetTextColor(unpack(ns.RecipeColor(data.id)))
   local count, text = ns.CraftStatus(data.id, recipe and ns.CraftsNeeded(recipe, data.n) or 0)
+  if ns.IsPlainItem(data.id) then
+    text = string.format("Buy or gather: you have %d of %d", ns.CountOwned(-data.id), data.n)
+  end
   row.status:SetText((recipe and ns.db.professions[ns.SkillOf(data.id)].name .. ": " or "") .. text)
   row.status:SetTextColor(unpack(count > 0 and ns.MET_COLOR or { 0.6, 0.6, 0.6 }))
   row.count:SetCount(data.n)
@@ -101,7 +103,7 @@ end
 function ns.CreateShoppingPage(parent)
   page = CreateFrame("Frame", nil, parent)
 
-  CreateHeading("Items to make", 14)
+  CreateHeading("Items to make or get", 14)
   local entries = ns.CreatePanel(page)
   entries:SetPoint("TOPLEFT", 8, -32)
   entries:SetPoint("BOTTOMLEFT", 8, 48)

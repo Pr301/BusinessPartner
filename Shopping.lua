@@ -4,7 +4,41 @@ local _, ns = ...
 --
 -- lists = { { name, recipes = { id, ... }, targets = { [id] = n } }, ... }
 --   targets: how many of each to keep in stock; 1 if not set
--- shopping = { { id, n }, ... }   n: items still to make
+-- shopping = { { id, n }, ... }
+--
+-- An ID is a recipe ID, or a negative item ID for an item that's bought or gathered instead of made.
+-- On the shopping list, n is how many are still to be made for a recipe, but how many you want to have
+-- in total for an item: crafts can be counted as they happen, other ways of getting items can't.
+
+---------------------------------------------------------------------------
+-- Entries: recipes and plain items
+---------------------------------------------------------------------------
+
+function ns.IsPlainItem(id) return id < 0 end
+
+-- The item you end up with; nil for enchants and recipes that aren't loaded.
+function ns.ItemOf(id)
+  if ns.IsPlainItem(id) then return -id end
+  local recipe = ns.Recipe(id)
+  return recipe and recipe.item
+end
+
+function ns.EntryName(id)
+  if ns.IsPlainItem(id) then return ns.ItemName(-id) end
+  local recipe = ns.Recipe(id)
+  return recipe and recipe.name or "Recipe " .. id
+end
+
+function ns.EntryIcon(id)
+  if ns.IsPlainItem(id) then return C_Item.GetItemIconByID(-id) end
+  local recipe = ns.Recipe(id)
+  return recipe and recipe.icon
+end
+
+function ns.CountOwned(itemID) return ns.CountInBags(itemID) + ns.CountInBank(itemID) end
+
+-- The entry for an item: a recipe if one of your characters can make it, else the item itself.
+function ns.EntryForItem(itemID) return ns.KnownProducerOf(itemID) or -itemID end
 
 ---------------------------------------------------------------------------
 -- Lists
@@ -43,10 +77,17 @@ end
 
 -- How many are still needed to reach the target. Enchants can't be in stock, so they always count in full.
 function ns.MissingForTarget(list, id)
-  local recipe = ns.Recipe(id)
-  if not recipe then return 0 end
-  local stock = recipe.item and ns.CountInBags(recipe.item) + ns.CountInBank(recipe.item) or 0
-  return math.max(0, ns.Target(list, id) - stock)
+  local item = ns.ItemOf(id)
+  if not item and not ns.Recipe(id) then return 0 end
+  return math.max(0, ns.Target(list, id) - (item and ns.CountOwned(item) or 0))
+end
+
+-- Puts what's missing on the shopping list. Returns false if nothing is.
+function ns.ShopForTarget(list, id)
+  local missing = ns.MissingForTarget(list, id)
+  if missing == 0 then return false end
+  ns.ShopForAtLeast(id, ns.IsPlainItem(id) and ns.Target(list, id) or missing)
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -59,7 +100,7 @@ local function FindEntry(id)
   end
 end
 
--- Sets how many items to make; 0 removes the recipe.
+-- Sets the count of an entry; 0 removes it.
 function ns.SetShoppingCount(id, n)
   local entry, index = FindEntry(id)
   if n <= 0 then
@@ -89,6 +130,19 @@ function ns.ClearShopping()
   ns.Refresh()
 end
 
+-- Takes plain items off the list once you have enough of them.
+local function RemoveObtained()
+  if not ns.db then return end
+  for i = #ns.charDB.shopping, 1, -1 do
+    local entry = ns.charDB.shopping[i]
+    if ns.IsPlainItem(entry.id) and ns.CountOwned(-entry.id) >= entry.n then
+      ns.SetShoppingCount(entry.id, 0)
+      if #ns.charDB.shopping == 0 then ns.Print("Everything on your shopping list is done.") end
+    end
+  end
+end
+ns.On("BAG_UPDATE_DELAYED", RemoveObtained)
+
 -- Some recipes make several items at once. Counts on the lowest yield, so you never end up short.
 function ns.CraftsNeeded(recipe, n) return math.ceil(n / recipe.min) end
 
@@ -96,17 +150,22 @@ function ns.CraftsNeeded(recipe, n) return math.ceil(n / recipe.min) end
 -- have can be used now; bank has to be fetched first.
 function ns.Materials()
   local materials, byItem = {}, {}
+  local function Need(reagent, n)
+    local itemID = reagent[2]
+    local material = byItem[itemID]
+    if not material then
+      material = { itemID = itemID, need = 0, have = ns.CountItems(reagent), bank = ns.CountToFetch(reagent) }
+      byItem[itemID] = material
+      table.insert(materials, material)
+    end
+    material.need = material.need + n
+  end
+
   for _, entry in ipairs(ns.charDB.shopping) do
+    if ns.IsPlainItem(entry.id) then Need({ 1, -entry.id }, entry.n) end
     local recipe = ns.Recipe(entry.id)
     for _, reagent in ipairs(recipe and recipe.reagents or {}) do
-      local itemID = reagent[2]
-      local material = byItem[itemID]
-      if not material then
-        material = { itemID = itemID, need = 0, have = ns.CountItems(reagent), bank = ns.CountToFetch(reagent) }
-        byItem[itemID] = material
-        table.insert(materials, material)
-      end
-      material.need = material.need + reagent[1] * ns.CraftsNeeded(recipe, entry.n)
+      Need(reagent, reagent[1] * ns.CraftsNeeded(recipe, entry.n))
     end
   end
   return materials

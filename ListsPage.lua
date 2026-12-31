@@ -1,9 +1,9 @@
 local _, ns = ...
 
--- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions, and each
--- recipe has a target: how many you want to have in your bags and bank.
+-- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions and
+-- items that aren't crafted. Everything has a target: how many you want in your bags and bank.
 
-local page, listNames, recipeList, title, emptyText
+local page, listNames, recipeList, title, emptyText, dropTarget
 local bankButtons = {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
 local selectedList
@@ -63,7 +63,7 @@ local function BuildRecipeRow(row)
   end)
   row.remove:SetPoint("RIGHT", -4, 0)
   row.shop = ns.CreateRowButton(row, "+", "Put what's missing on the shopping list", function(self)
-    ns.ShopForAtLeast(self.data.id, ns.MissingForTarget(selectedList, self.data.id))
+    ns.ShopForTarget(selectedList, self.data.id)
   end)
   row.shop:SetPoint("RIGHT", row.remove, "LEFT", -4, 0)
   row.target = ns.CreateCountBox(row, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
@@ -72,25 +72,25 @@ local function BuildRecipeRow(row)
   row.stock:SetPoint("RIGHT", row.target.minus, "LEFT", -4, 0)
 
   row:SetScript("OnClick", function(self)
-    local recipe = ns.Recipe(self.data.id)
-    if recipe and not ns.HandleItemClick(recipe.item) then ns.ShowRecipe(self.data.id) end
+    if not ns.HandleItemClick(ns.ItemOf(self.data.id)) then ns.ShowRecipe(self.data.id) end
   end)
   row:SetScript("OnEnter", function(self) ns.ShowRecipeTooltip(self, self.data.id) end)
   row:SetScript("OnLeave", GameTooltip_Hide)
 end
 
 local function UpdateRecipeRow(row, data)
-  local recipe = ns.Recipe(data.id)
-  row.icon:SetTexture(recipe and recipe.icon)
-  row.name:SetText(recipe and recipe.name or "Recipe " .. data.id)
+  local recipe, item = ns.Recipe(data.id), ns.ItemOf(data.id)
+  row.icon:SetTexture(ns.EntryIcon(data.id))
+  row.name:SetText(ns.EntryName(data.id))
   row.name:SetTextColor(unpack(ns.RecipeColor(data.id)))
   local target = ns.Target(selectedList, data.id)
   row.target:SetCount(target)
   row.shop:SetShown(ns.MissingForTarget(selectedList, data.id) > 0)
 
-  local info, stock = recipe and ns.db.professions[ns.SkillOf(data.id)].name or "", ""
-  if recipe and recipe.item then
-    local bags, bank = ns.CountInBags(recipe.item), ns.CountInBank(recipe.item)
+  local info, stock = recipe and ns.db.professions[ns.SkillOf(data.id)].name
+    or ns.IsPlainItem(data.id) and "Not crafted" or "", ""
+  if item then
+    local bags, bank = ns.CountInBags(item), ns.CountInBank(item)
     info = string.format("%s, %d in bags, %d in bank", info, bags, bank)
     stock = bags + bank .. " /"
     row.stock:SetTextColor(unpack(bags + bank >= target and ns.MET_COLOR or ns.MISSING_COLOR))
@@ -141,13 +141,21 @@ local function CreateRecipePanel()
   recipeList:SetPoint("BOTTOMRIGHT", -22, 6)
   emptyText = ns.CreateText(panel, "GameFontDisable", "CENTER")
   emptyText:SetPoint("CENTER")
+  dropTarget = ns.CreateDropTarget(panel, function()
+    return selectedList and "Drop here to add to " .. selectedList.name
+  end, function(itemID)
+    local id = ns.EntryForItem(itemID)
+    if ns.ListContains(selectedList, id) then
+      ns.Print(ns.EntryName(id) .. " is already on " .. selectedList.name .. ".")
+    else
+      ns.ToggleInList(selectedList, id)
+    end
+  end)
 
   local addAll = ns.CreateButton(page, "Add missing to shopping list", 200, function()
     local anyMissing = false
     for _, id in ipairs(selectedList.recipes) do
-      local missing = ns.MissingForTarget(selectedList, id)
-      ns.ShopForAtLeast(id, missing)
-      anyMissing = anyMissing or missing > 0
+      anyMissing = ns.ShopForTarget(selectedList, id) or anyMissing
     end
     if not anyMissing then ns.Print("You already have everything on " .. selectedList.name .. ".") end
   end)
@@ -175,9 +183,15 @@ function ns.CreateListsPage(parent)
     title:SetText(selectedList and selectedList.name or "")
     for _, region in ipairs(listButtons) do region:SetShown(selectedList ~= nil) end
     for _, button in ipairs(bankButtons) do button:SetEnabled(ns.IsBankOpen() and not ns.IsMovingItems()) end
-    emptyText:SetText(selectedList and "Select a recipe and press Lists... to add it here."
+    emptyText:SetText(selectedList and "Drag items here, or press Lists... on a recipe."
       or "Make a list for recipes you use together, like Damage or Healing.")
     emptyText:SetShown(#recipes == 0)
+    dropTarget:Update()
   end
   return page
 end
+
+-- Right away rather than with the next refresh, so it's there when a drag starts.
+ns.On("CURSOR_CHANGED", function()
+  if page and page:IsVisible() then dropTarget:Update() end
+end)

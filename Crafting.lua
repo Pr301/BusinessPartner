@@ -51,20 +51,23 @@ end
 -- What the button does next: { id, skill, count }, or nil and the reason.
 -- Finishes everything in the open profession before switching to another.
 function ns.NextStep()
-  local open, other, reason = ns.OpenSkillLine(), nil, nil
+  local open, other, reason, toGet = ns.OpenSkillLine(), nil, nil, false
   for _, entry in ipairs(ns.charDB.shopping) do
+    local isPlainItem = ns.IsPlainItem(entry.id)
     local recipe = ns.Recipe(entry.id)
     local count, status = ns.CraftStatus(entry.id, recipe and ns.CraftsNeeded(recipe, entry.n) or 0)
     if count > 0 then
       local step = { id = entry.id, skill = ns.SkillOf(entry.id), count = count }
       if step.skill == open then return step end
       other = other or step
+    elseif isPlainItem then
+      toGet = true
     elseif not reason then
       reason = (recipe and recipe.name .. ": " or "") .. status:sub(1, 1):lower() .. status:sub(2)
     end
   end
   if other then return other end
-  return nil, reason or "The shopping list is empty"
+  return nil, reason or toGet and "The rest has to be bought or gathered" or "The shopping list is empty"
 end
 
 -- Crafts a recipe, or opens its profession first. Returns false if it takes another press.
