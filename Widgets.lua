@@ -58,6 +58,34 @@ function ns.CreateButton(parent, text, width, onClick)
   return button
 end
 
+-- An icon to use inside a text: one of the addon's own (see the Icons folder), or an item icon of the game,
+-- which gets its border cut off.
+function ns.IconText(name, size)
+  return string.format("|TInterface\\AddOns\\BusinessPartner\\Icons\\%s:%d:%d|t", name, size, size)
+end
+function ns.ItemIconText(name, size)
+  return string.format("|TInterface\\Icons\\%s:%d:%d:0:0:64:64:5:59:5:59|t", name, size, size)
+end
+
+-- A button with icons as its text, explained by a tooltip. hint() can return a second, red line.
+function ns.CreateIconButton(parent, text, width, title, description, onClick, hint)
+  local button = ns.CreateButton(parent, text, width, onClick)
+  button:SetMotionScriptsWhileDisabled(true)
+  button:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(title)
+    if description then GameTooltip:AddLine(description, 1, 1, 1, true) end
+    local warning = hint and hint()
+    if warning then GameTooltip:AddLine(warning, 1, 0.4, 0.35) end
+    GameTooltip:Show()
+  end)
+  button:HookScript("OnLeave", GameTooltip_Hide)
+  -- Icons in a text don't turn gray by themselves.
+  button:HookScript("OnDisable", function(self) self:SetAlpha(0.5) end)
+  button:HookScript("OnEnable", function(self) self:SetAlpha(1) end)
+  return button
+end
+
 function ns.CreateCheckbox(parent, text, onClick)
   local box = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
   box:SetSize(24, 24)

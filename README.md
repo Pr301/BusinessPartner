@@ -20,13 +20,13 @@ Names have the usual difficulty colors. Blue recipes are known by another of you
 
 ### Lists
 
-Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. Lists and their targets are shared by all your characters. Drag lists, or the items on them, to change their order.
+Hover over a button to see what it does. Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. Lists and their targets are shared by all your characters. Drag lists, or the items on them, to change their order.
 
 You can also drag any item from your bags, bank or a merchant onto a list. If one of your characters can make it, its recipe is added; otherwise the item itself is. On the shopping list, such items are something to buy or gather: the count is how many you still have to get, they're listed with the materials too, and they disappear once you have enough.
 
-Set a target for everything on a list: how many you want to have. The list shows how many are in your bags and bank: names are green if you have the target, yellow if some are missing, and red if more than two thirds are. Tick **Hide items with target met** to see only what you still need. **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
+Set a target for everything on a list: how many you want to have. The list shows how many are in your bags and bank: names are green if you have the target, yellow if some are missing, and red if more than two thirds are. Tick **Only missing** (the eye) to see only what you still need. **Add missing** (the cart) adds what it takes to reach the targets. Pressing it again doesn't add them twice.
 
-While your bank is open, **Bank to bags** and **Bags to bank** move the items on the list. Check **All** next to an item to move its whole stock. For the others, **Bank to bags** fills your bags up to the target, and **Bags to bank** moves at most the target quantity. Under **Keep**, enter how many should always stay in your bags when you move the list to the bank. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first. Afterwards your bags and bank are cleaned up, the same way as with the game's own cleanup buttons.
+While your bank is open, **Bank to bags** (coins → bag) and **Bags to bank** (bag → coins) move the items on the list. Check **All** next to an item to move its whole stock. For the others, **Bank to bags** fills your bags up to the target, and **Bags to bank** moves at most the target quantity. Under **Keep**, enter how many should always stay in your bags when you move the list to the bank. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first. Afterwards your bags and bank are cleaned up, the same way as with the game's own cleanup buttons.
 
 ### Shopping list
 

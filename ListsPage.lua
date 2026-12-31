@@ -3,6 +3,8 @@ local _, ns = ...
 -- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions and
 -- items that aren't crafted. Everything has a target: how many you want in your bags and bank.
 
+local COINS, BAG = "INV_Misc_Coin_01", "INV_Misc_Bag_08" -- the bank and the bags
+
 local page, listNames, recipeList, title, emptyText, dropTarget, hideMetBox
 local bankButtons = {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
@@ -42,7 +44,7 @@ local function CreateNamePanel()
   listNames:SetPoint("TOPLEFT", 6, -6)
   listNames:SetPoint("BOTTOMRIGHT", -22, 6)
 
-  local new = ns.CreateButton(page, "New list", 110, function()
+  local new = ns.CreateIconButton(page, ns.IconText("plus", 14), 30, "New list", nil, function()
     ns.AskListName("", function(name) selectedList = ns.CreateRecipeList(name) end)
   end)
   new:SetPoint("BOTTOMLEFT", 10, 12)
@@ -136,16 +138,11 @@ local function UpdateRecipeRow(row, data)
   row.stock:SetText(stock)
 end
 
-local function CreateBankButton(text, tooltip, toBank)
-  local button = ns.CreateButton(page, text, 110, function() ns.MoveListItems(selectedList, toBank) end)
-  button:SetMotionScriptsWhileDisabled(true) -- the tooltip says why it's disabled
-  button:HookScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(tooltip)
-    if not ns.IsBankOpen() then GameTooltip:AddLine("Open your bank first.", 1, 0.4, 0.35) end
-    GameTooltip:Show()
-  end)
-  button:HookScript("OnLeave", GameTooltip_Hide)
+local function CreateBankButton(title, description, from, to, toBank)
+  local text = ns.ItemIconText(from, 16) .. " " .. ns.IconText("arrow", 12) .. " " .. ns.ItemIconText(to, 16)
+  local button = ns.CreateIconButton(page, text, 76, title, description, function()
+    ns.MoveListItems(selectedList, toBank)
+  end, function() return not ns.IsBankOpen() and "Open your bank first." or nil end)
   table.insert(bankButtons, button)
   return button
 end
@@ -155,11 +152,11 @@ local function CreateRecipePanel()
   title:SetPoint("TOPLEFT", 214, -14)
   title:SetWidth(340)
 
-  local delete = ns.CreateButton(page, "Delete", 80, function()
+  local delete = ns.CreateIconButton(page, ns.IconText("trash", 14), 30, "Delete this list", nil, function()
     StaticPopup_Show("BUSINESSPARTNER_DELETE_LIST", selectedList.name, nil, selectedList)
   end)
   delete:SetPoint("TOPRIGHT", -10, -10)
-  local rename = ns.CreateButton(page, "Rename", 80, function()
+  local rename = ns.CreateIconButton(page, ns.IconText("pencil", 14), 30, "Rename this list", nil, function()
     local list = selectedList
     ns.AskListName(list.name, function(name)
       list.name = name
@@ -196,7 +193,9 @@ local function CreateRecipePanel()
     end
   end)
 
-  local addAll = ns.CreateButton(page, "Add missing to shopping list", 200, function()
+  local addAll = ns.CreateIconButton(page, ns.IconText("cart", 14) .. " Add missing", 130,
+    "Add missing to shopping list",
+    "Puts what it takes to reach the targets on your shopping list.", function()
     local anyMissing = false
     for _, id in ipairs(selectedList.recipes) do
       anyMissing = ns.ShopForTarget(selectedList, id) or anyMissing
@@ -205,16 +204,24 @@ local function CreateRecipePanel()
   end)
   addAll:SetPoint("BOTTOMRIGHT", -10, 12)
   local toBags = CreateBankButton("Bank to bags",
-    "Fill your bags up to the targets, or with the whole stock where All is checked", false)
+    "Fill your bags up to the targets, or with the whole stock where All is checked.",
+    COINS, BAG, false)
   toBags:SetPoint("BOTTOMLEFT", 208, 12)
   local toBank = CreateBankButton("Bags to bank",
     "Move the target quantities to the bank, or the whole stock where All is checked.\n"
-    .. "What you keep in your bags stays there.", true)
+    .. "What you keep in your bags stays there.", BAG, COINS, true)
   toBank:SetPoint("LEFT", toBags, "RIGHT", 4, 0)
-  hideMetBox = ns.CreateCheckbox(page, "Hide items with target met", function(checked)
+  hideMetBox = ns.CreateCheckbox(page, ns.IconText("eye", 16) .. " Only missing", function(checked)
     ns.charDB.hideTargetMet = checked
     ns.Refresh()
   end)
+  hideMetBox:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Only missing")
+    GameTooltip:AddLine("Hides items if you have the target quantity in your bags and bank.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  hideMetBox:SetScript("OnLeave", GameTooltip_Hide)
   hideMetBox:SetPoint("LEFT", toBank, "RIGHT", 8, 0)
   listButtons = { delete, rename, addAll, toBags, toBank, hideMetBox, unpack(headings) }
 end
