@@ -26,7 +26,7 @@ You can also drag any item from your bags, bank or a merchant onto a list. If on
 
 Set a target for everything on a list: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
 
-While your bank is open, **Bank to bags** and **Bags to bank** move the items on the list. Check **All** next to an item to move its whole stock. For the others, **Bank to bags** fills your bags up to the target, and **Bags to bank** moves at most the target quantity. Under **Keep**, enter how many should always stay in your bags when you move the list to the bank. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first.
+While your bank is open, **Bank to bags** and **Bags to bank** move the items on the list. Check **All** next to an item to move its whole stock. For the others, **Bank to bags** fills your bags up to the target, and **Bags to bank** moves at most the target quantity. Under **Keep**, enter how many should always stay in your bags when you move the list to the bank. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first. Afterwards your bags and bank are cleaned up, the same way as with the game's own cleanup buttons.
 
 ### Shopping list
 

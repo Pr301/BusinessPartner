@@ -4,6 +4,7 @@ local _, ns = ...
 --
 -- Items are picked up and dropped into a slot, never "used": away from the bank, using an elixir would
 -- drink it. The server needs a moment per move, so this runs in passes until everything has moved.
+-- Then the game sorts the bags and the bank.
 
 local Container = C_Container
 local BAGS, BANK = {}, {}
@@ -11,21 +12,56 @@ for bag = Enum.BagIndex.Backpack, Enum.BagIndex.ReagentBag do table.insert(BAGS,
 for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9 do table.insert(BANK, bag) end
 
 local PASS_DELAY, MAX_IDLE_PASSES = 0.2, 15 -- gives up after 3 seconds without any item moving
+local SORT_TIME = 2 -- no moving while the game sorts
 
 local atBank = false
 -- While moving: { keep, rank, from, to, start, left, idle }
 --   keep: item ID -> how many stay where they are
 --   rank: item ID -> its place on the list
 local job
+local sorting = false
 
 function ns.IsBankOpen() return atBank and C_Bank.CanViewBank(Enum.BankType.Character) end
-function ns.IsMovingItems() return job ~= nil end
+function ns.IsMovingItems() return job ~= nil or sorting end
+
+local function IsAnyItemLocked()
+  for _, bags in ipairs({ BAGS, BANK }) do
+    for _, bag in ipairs(bags) do
+      for slot = 1, Container.GetContainerNumSlots(bag) do
+        local info = Container.GetContainerItemInfo(bag, slot)
+        if info and info.isLocked then return true end
+      end
+    end
+  end
+  return false
+end
+
+-- The same as the game's own cleanup buttons, so it follows the player's cleanup settings.
+local function SortBagsAndBank()
+  sorting = true
+  local triesLeft = MAX_IDLE_PASSES
+  local function Sort()
+    triesLeft = triesLeft - 1
+    local isLocked = IsAnyItemLocked() -- the last moves haven't landed yet
+    if isLocked and triesLeft > 0 then return C_Timer.After(PASS_DELAY, Sort) end
+    if not isLocked and not InCombatLockdown() then
+      Container.SortBags()
+      if ns.IsBankOpen() then Container.SortBank(Enum.BankType.Character) end
+    end
+    C_Timer.After(SORT_TIME, function()
+      sorting = false
+      ns.Refresh()
+    end)
+  end
+  C_Timer.After(PASS_DELAY, Sort)
+end
 
 local function Finish(problem)
   local moved = job.start - job.left
   job = nil
   ClearCursor()
   ns.Print((moved == 1 and "Moved 1 item." or "Moved " .. moved .. " items.") .. (problem and " " .. problem or ""))
+  SortBagsAndBank()
   ns.Refresh()
 end
 
@@ -140,7 +176,7 @@ end
 -- filled up to the target, and at most the target quantity goes to the bank. What's to be kept in the
 -- bags never goes to the bank.
 function ns.MoveListItems(list, toBank)
-  if job or not ns.IsBankOpen() then return end
+  if ns.IsMovingItems() or not ns.IsBankOpen() then return end
   local from, to = toBank and BAGS or BANK, toBank and BANK or BAGS
   local wanted, keepInBags, rank = ReadList(list)
   local _, available = FindStacks(from, rank)
