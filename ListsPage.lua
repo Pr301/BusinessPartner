@@ -51,7 +51,14 @@ local function CreateNamePanel()
 end
 
 -- Where the columns after the name are: their centers, but the left edge for the counts.
-local COLUMN = { target = 285, shop = 353, all = 391, keep = 433, counts = 463 }
+local COLUMN = { target = 285, shop = 354, all = 391, keep = 433, counts = 463 }
+
+-- Shows how many are missing for a target on the row's cart button.
+local function UpdateShopButton(row, target)
+  local missing = ns.MissingForTarget(selectedList, row.data.id, target)
+  row.shop:SetText(missing .. " " .. ns.IconText("cart", 14))
+  row.shop:SetShown(missing > 0)
+end
 
 local function BuildRecipeRow(row)
   row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -65,11 +72,16 @@ local function BuildRecipeRow(row)
   row.info:SetWidth(190)
   row.target = ns.CreateNumberBox(row, 1, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
   row.target:SetPoint("RIGHT", row, "LEFT", COLUMN.target + 40, 0)
+  row.target:HookScript("OnTextChanged", function(self, isTyping)
+    if isTyping then UpdateShopButton(row, math.max(1, tonumber(self:GetText()) or self.count)) end
+  end)
   row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
   row.stock:SetPoint("RIGHT", row.target, "LEFT", -10, 0)
   row.stock:SetWidth(45)
-  row.shop = ns.CreateIconButton(row, ns.IconText("plus", 10) .. ns.IconText("cart", 14), 44,
-    "Put what's missing on the shopping list", nil, function() ns.ShopForTarget(selectedList, row.data.id) end)
+  row.shop = ns.CreateIconButton(row, "", 50, "Put what's missing on the shopping list", function()
+    local wanted = ns.ShoppingCount(row.data.id)
+    return wanted > 0 and wanted .. " on the list already." or nil
+  end, function() ns.ShopForTarget(selectedList, row.data.id) end)
   row.shop:SetPoint("CENTER", row, "LEFT", COLUMN.shop, 0)
   row.whole = ns.CreateCheckbox(row, "", function(checked)
     ns.SetMovesWholeStock(selectedList, row.data.id, checked)
@@ -94,9 +106,7 @@ local function BuildRecipeRow(row)
   end)
   row.keep:SetScript("OnLeave", GameTooltip_Hide)
   row.counts = ns.CreateText(row)
-  row.counts:SetPoint("TOPLEFT", COLUMN.counts, -6)
-  row.wanted = ns.CreateText(row)
-  row.wanted:SetPoint("TOPLEFT", COLUMN.counts, -20)
+  row.counts:SetPoint("LEFT", COLUMN.counts, 0)
   row.remove = ns.CreateIconButton(row, ns.IconText("trash", 14), 28, "Remove from this list", nil, function()
     ns.ToggleInList(selectedList, row.data.id)
   end)
@@ -125,7 +135,7 @@ local function UpdateRecipeRow(row, data)
   row.keep:SetShown(item ~= nil)
   row.keep:SetCount(ns.KeepInBags(selectedList, data.id))
   row.whole:SetChecked(ns.MovesWholeStock(selectedList, data.id))
-  row.shop:SetShown(ns.MissingForTarget(selectedList, data.id) > 0)
+  UpdateShopButton(row, target)
 
   row.info:SetText(recipe and ns.db.professions[ns.SkillOf(data.id)].name
     or ns.IsPlainItem(data.id) and "Not crafted" or "")
@@ -141,8 +151,6 @@ local function UpdateRecipeRow(row, data)
   row.name:SetTextColor(unpack(color))
   row.stock:SetTextColor(unpack(color))
   row.counts:SetText(counts)
-  local wanted = ns.ShoppingCount(data.id)
-  row.wanted:SetText(wanted > 0 and ns.IconText("cart", 12) .. " " .. wanted or "")
   row.stock:SetText(stock)
 end
 

@@ -99,10 +99,11 @@ function ns.SetKeepInBags(list, id, n)
 end
 
 -- How many are still needed to reach the target. Enchants can't be in stock, so they always count in full.
-function ns.MissingForTarget(list, id)
+-- target is only needed to try another one than the list has.
+function ns.MissingForTarget(list, id, target)
   local item = ns.ItemOf(id)
   if not item and not ns.Recipe(id) then return 0 end
-  return math.max(0, ns.Target(list, id) - (item and ns.CountOwned(item) or 0))
+  return math.max(0, (target or ns.Target(list, id)) - (item and ns.CountOwned(item) or 0))
 end
 
 -- Puts what's missing on the shopping list. Returns false if nothing is.

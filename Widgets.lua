@@ -67,14 +67,16 @@ function ns.ItemIconText(name, size)
   return string.format("|TInterface\\Icons\\%s:%d:%d:0:0:64:64:5:59:5:59|t", name, size, size)
 end
 
--- A button with icons as its text, explained by a tooltip. hint() can return a second, red line.
+-- A button with icons as its text, explained by a tooltip. hint() can return a second, red line. The
+-- description can also be a function that returns it.
 function ns.CreateIconButton(parent, text, width, title, description, onClick, hint)
   local button = ns.CreateButton(parent, text, width, onClick)
   button:SetMotionScriptsWhileDisabled(true)
   button:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(title)
-    if description then GameTooltip:AddLine(description, 1, 1, 1, true) end
+    local text = type(description) == "function" and description() or description
+    if type(text) == "string" then GameTooltip:AddLine(text, 1, 1, 1, true) end
     local warning = hint and hint()
     if warning then GameTooltip:AddLine(warning, 1, 0.4, 0.35) end
     GameTooltip:Show()
