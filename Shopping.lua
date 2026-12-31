@@ -198,26 +198,30 @@ ns.On("BAG_UPDATE_DELAYED", RemoveObtained)
 -- Some recipes make several items at once. Counts on the lowest yield, so you never end up short.
 function ns.CraftsNeeded(recipe, n) return math.ceil(n / recipe.min) end
 
--- Everything needed for the shopping list, as { itemID, need, have, bank }, in your order.
--- have can be used now; bank has to be fetched first.
+-- Everything needed for the shopping list, as { itemID, need, have, bank, forCrafts, reagent }, in your order.
+-- have can be used now; bank has to be fetched first. forCrafts is need without items you're only collecting.
 function ns.Materials()
   local materials, byItem = {}, {}
   local function Need(reagent, n)
     local itemID = reagent[2]
     local material = byItem[itemID]
     if not material then
-      material = { itemID = itemID, need = 0, have = ns.CountItems(reagent), bank = ns.CountToFetch(reagent) }
+      material = { itemID = itemID, need = 0, have = ns.CountItems(reagent), bank = ns.CountToFetch(reagent),
+        forCrafts = 0, reagent = reagent }
       byItem[itemID] = material
       table.insert(materials, material)
     end
     material.need = material.need + n
+    return material
   end
 
   for _, entry in ipairs(ns.charDB.shopping) do
     if ns.IsPlainItem(entry.id) then Need({ 1, -entry.id }, entry.n) end
     local recipe = ns.Recipe(entry.id)
     for _, reagent in ipairs(recipe and recipe.reagents or {}) do
-      Need(reagent, reagent[1] * ns.CraftsNeeded(recipe, entry.n))
+      local n = reagent[1] * ns.CraftsNeeded(recipe, entry.n)
+      local material = Need(reagent, n)
+      material.forCrafts = material.forCrafts + n
     end
   end
 
@@ -230,6 +234,26 @@ function ns.Materials()
   end
   table.sort(materials, function(a, b) return position[a.itemID] < position[b.itemID] end)
   return materials
+end
+
+-- What the crafts on the shopping list still need from the bank, as item ID -> count, and the rank of each
+-- item in the order of the materials. Empty if there's nothing to fetch.
+function ns.ReagentsToFetch()
+  local moves, rank = {}, {}
+  for i, material in ipairs(ns.Materials()) do
+    local reagent, missing = material.reagent, material.forCrafts
+    for j = 2, #reagent do missing = missing - ns.CountInBags(reagent[j]) end
+    for j = 2, #reagent do -- any of these will do
+      local itemID = reagent[j]
+      local n = math.min(missing, ns.CountInBank(itemID) - (moves[itemID] or 0))
+      if n > 0 then
+        moves[itemID] = (moves[itemID] or 0) + n
+        rank[itemID] = rank[itemID] or i
+        missing = missing - n
+      end
+    end
+  end
+  return moves, rank
 end
 
 -- Moves a material before another one, or to the end. Materials that aren't needed now keep their order

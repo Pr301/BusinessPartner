@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- The shopping list: what to make on the left, the materials it takes on the right.
 
-local page, entryList, materialList, craftButton, status, clearButton, trackerBox, emptyText
+local page, entryList, materialList, fetchButton, craftButton, status, clearButton, trackerBox, emptyText
 local itemTotal, materialTotal -- only with Auctionator
 
 StaticPopupDialogs.BUSINESSPARTNER_CLEAR = {
@@ -162,12 +162,22 @@ function ns.CreateShoppingPage(parent)
   materialList:SetPoint("TOPLEFT", 6, -6)
   materialList:SetPoint("BOTTOMRIGHT", -22, 6)
 
+  local caption = ns.ItemIconText("INV_Misc_Coin_01", 18) .. " " .. ns.IconText("arrow", 14) .. " "
+    .. ns.ItemIconText("INV_Misc_Bag_08", 18)
+  fetchButton = ns.CreateIconButton(page, caption, 84, "Reagents to bags",
+    "Move the reagents that everything on this list still needs from the bank to your bags.",
+    function() ns.FetchReagents() end, function()
+      if not ns.IsBankOpen() then return "Open your bank first." end
+      if not next((ns.ReagentsToFetch())) then return "Your bank has nothing you still need." end
+    end)
+  fetchButton:SetHeight(28)
+  fetchButton:SetPoint("BOTTOMLEFT", 10, 12)
   craftButton = ns.CreateButton(page, "Craft all", 130, function() ns.CraftNext() end)
   craftButton:SetHeight(28)
-  craftButton:SetPoint("BOTTOMLEFT", 10, 12)
+  craftButton:SetPoint("LEFT", fetchButton, "RIGHT", 6, 0)
   status = ns.CreateText(page)
   status:SetPoint("LEFT", craftButton, "RIGHT", 10, 0)
-  status:SetWidth(360)
+  status:SetWidth(270)
   clearButton = ns.CreateButton(page, "Clear", 80, function() StaticPopup_Show("BUSINESSPARTNER_CLEAR") end)
   clearButton:SetPoint("BOTTOMRIGHT", -10, 14)
   trackerBox = ns.CreateCheckbox(page, "Show tracker", function(checked) ns.SetTrackerShown(checked) end)
@@ -187,6 +197,7 @@ function ns.CreateShoppingPage(parent)
     emptyText:SetShown(#items == 0)
     clearButton:SetEnabled(#items > 0)
     trackerBox:SetChecked(ns.charDB.showTracker)
+    fetchButton:SetEnabled(ns.IsBankOpen() and not ns.IsMovingItems() and next((ns.ReagentsToFetch())) ~= nil)
     ns.UpdateCraftButton(craftButton, status)
   end
   return page

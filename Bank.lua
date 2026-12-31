@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Moves the items of a recipe list between the bags and the bank.
+-- Moves the items of a recipe list, or the reagents for the shopping list, between the bags and the bank.
 --
 -- Items are picked up and dropped into a slot, never "used": away from the bank, using an elixir would
 -- drink it. The server needs a moment per move, so this runs in passes until everything has moved.
@@ -17,7 +17,7 @@ local SORT_TIME = 2 -- no moving while the game sorts
 local atBank = false
 -- While moving: { keep, rank, from, to, start, left, idle }
 --   keep: item ID -> how many stay where they are
---   rank: item ID -> its place on the list
+--   rank: item ID -> its place on the list; lower ones go first
 local job
 local sorting = false
 
@@ -173,6 +173,19 @@ local function ReadList(list, toBank)
   return wanted, rank
 end
 
+-- moves: item ID -> how many to move, at most what's there. available: item ID -> how many that is.
+local function StartMoving(moves, available, rank, toBank)
+  local keep, total = {}, 0
+  for itemID, n in pairs(moves) do
+    keep[itemID] = available[itemID] - n
+    total = total + n
+  end
+  job = { keep = keep, rank = rank, from = toBank and BAGS or BANK, to = toBank and BANK or BAGS,
+    start = total, left = total, idle = 0 }
+  Pass()
+  ns.Refresh()
+end
+
 -- Moves the list's items. Those set to move the whole stock move completely. Of the others, the bags are
 -- filled up to the target, and at most the target quantity goes to the bank. What's on the keep list
 -- never goes to the bank.
@@ -184,7 +197,7 @@ function ns.MoveListItems(list, toBank)
   local _, available = FindStacks(from, rank)
   local _, present = FindStacks(to, rank)
 
-  local keep, total, anyAvailable = {}, 0, false
+  local moves, total, anyAvailable = {}, 0, false
   for itemID, n in pairs(wanted) do
     local movable = available[itemID]
     if toBank then
@@ -192,9 +205,8 @@ function ns.MoveListItems(list, toBank)
     else
       n = math.max(0, n - present[itemID])
     end
-    local moving = math.min(movable, n)
-    keep[itemID] = available[itemID] - moving
-    total = total + moving
+    moves[itemID] = math.min(movable, n)
+    total = total + moves[itemID]
     anyAvailable = anyAvailable or available[itemID] > 0
   end
   if total == 0 then
@@ -203,9 +215,16 @@ function ns.MoveListItems(list, toBank)
       or "Your bags already have what %s needs."
     return ns.Print(text:format(list.name))
   end
-  job = { keep = keep, rank = rank, from = from, to = to, start = total, left = total, idle = 0 }
-  Pass()
-  ns.Refresh()
+  StartMoving(moves, available, rank, toBank)
+end
+
+-- Fills the bags up with the reagents for everything on the shopping list, as far as the bank has them.
+function ns.FetchReagents()
+  if ns.IsMovingItems() or not ns.IsBankOpen() then return end
+  local moves, rank = ns.ReagentsToFetch()
+  local _, available = FindStacks(BANK, rank)
+  for itemID, n in pairs(moves) do moves[itemID] = math.min(n, available[itemID]) end
+  StartMoving(moves, available, rank, false)
 end
 
 ns.On("BANKFRAME_OPENED", function()

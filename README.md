@@ -34,7 +34,7 @@ While your bank is open, the arrows between the coins and the bag, below your li
 
 ### Shopping list
 
-Set how many of each item you want. The materials for all of them are added up here. A tracker on your screen, which looks like the quest tracker, shows the ones you're still missing. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
+Set how many of each item you want. The materials for all of them are added up here. A tracker on your screen, which looks like the quest tracker, shows the ones you're still missing. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them: open your bank and press the button with the coins and the bag, next to **Craft all**. It moves only what your bags are still short of. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
 
 Drag items and materials to change their order. The tracker uses the same order, and **Craft all** goes through the items in it where it can.
 
