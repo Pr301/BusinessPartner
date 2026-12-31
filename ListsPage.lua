@@ -4,6 +4,7 @@ local _, ns = ...
 -- recipe has a target: how many you want to have in your bags and bank.
 
 local page, listNames, recipeList, title, emptyText
+local bankButtons = {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
 local selectedList
 
@@ -100,6 +101,20 @@ local function UpdateRecipeRow(row, data)
   row.stock:SetText(stock)
 end
 
+local function CreateBankButton(text, tooltip, toBank)
+  local button = ns.CreateButton(page, text, 110, function() ns.MoveListItems(selectedList, toBank) end)
+  button:SetMotionScriptsWhileDisabled(true) -- the tooltip says why it's disabled
+  button:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(tooltip)
+    if not ns.IsBankOpen() then GameTooltip:AddLine("Open your bank first.", 1, 0.4, 0.35) end
+    GameTooltip:Show()
+  end)
+  button:HookScript("OnLeave", GameTooltip_Hide)
+  table.insert(bankButtons, button)
+  return button
+end
+
 local function CreateRecipePanel()
   title = ns.CreateText(page, "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 254, -14)
@@ -137,10 +152,11 @@ local function CreateRecipePanel()
     if not anyMissing then ns.Print("You already have everything on " .. selectedList.name .. ".") end
   end)
   addAll:SetPoint("BOTTOMRIGHT", -10, 12)
-  local label = ns.CreateText(page)
-  label:SetPoint("RIGHT", addAll, "LEFT", -10, 0)
-  label:SetText("Counts what's in your bags and bank.")
-  listButtons = { delete, rename, addAll, label }
+  local toBags = CreateBankButton("Bank to bags", "Move everything on this list from the bank to your bags", false)
+  toBags:SetPoint("BOTTOMLEFT", 248, 12)
+  local toBank = CreateBankButton("Bags to bank", "Move everything on this list from your bags to the bank", true)
+  toBank:SetPoint("LEFT", toBags, "RIGHT", 4, 0)
+  listButtons = { delete, rename, addAll, toBags, toBank }
 end
 
 function ns.CreateListsPage(parent)
@@ -158,6 +174,7 @@ function ns.CreateListsPage(parent)
 
     title:SetText(selectedList and selectedList.name or "")
     for _, region in ipairs(listButtons) do region:SetShown(selectedList ~= nil) end
+    for _, button in ipairs(bankButtons) do button:SetEnabled(ns.IsBankOpen() and not ns.IsMovingItems()) end
     emptyText:SetText(selectedList and "Select a recipe and press Lists... to add it here."
       or "Make a list for recipes you use together, like Damage or Healing.")
     emptyText:SetShown(#recipes == 0)

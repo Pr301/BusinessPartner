@@ -24,6 +24,8 @@ Make lists that mix professions, such as Damage with elixirs and food, or Healin
 
 Set a target for each recipe: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
 
+While your bank is open, **Bank to bags** and **Bags to bank** move everything the list's recipes make, all of it and not only up to the target. Special bags such as quivers and reagent bags aren't filled.
+
 ### Shopping list
 
 Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.

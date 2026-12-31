@@ -61,7 +61,6 @@ function ns.CountToFetch(reagent)
   return count
 end
 
-ns.On("BANKFRAME_OPENED", ns.Refresh)
 ns.On("BANKFRAME_CLOSED", function()
   C_Timer.After(1, function() -- after Bagnon has saved it
     savedBank = nil
