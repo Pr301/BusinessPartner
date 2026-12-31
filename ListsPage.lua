@@ -50,21 +50,32 @@ local function CreateNamePanel()
   new:SetPoint("BOTTOMLEFT", 10, 12)
 end
 
+-- Where the columns after the name are: their centers, but the left edge for the counts.
+local COLUMN = { target = 285, shop = 353, all = 391, keep = 433, counts = 463 }
+
 local function BuildRecipeRow(row)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(24, 24)
   row.icon:SetPoint("LEFT", 6, 0)
   row.name = ns.CreateText(row, "GameFontHighlight")
   row.name:SetPoint("TOPLEFT", 38, -5)
-  row.name:SetWidth(250)
+  row.name:SetWidth(190)
   row.info = ns.CreateText(row, "GameFontDisableSmall")
   row.info:SetPoint("TOPLEFT", 38, -20)
-  row.info:SetWidth(300)
+  row.info:SetWidth(190)
+  row.target = ns.CreateNumberBox(row, 1, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
+  row.target:SetPoint("RIGHT", row, "LEFT", COLUMN.target + 40, 0)
+  row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
+  row.stock:SetPoint("RIGHT", row.target, "LEFT", -10, 0)
+  row.stock:SetWidth(45)
+  row.shop = ns.CreateIconButton(row, ns.IconText("plus", 10) .. ns.IconText("cart", 14), 44,
+    "Put what's missing on the shopping list", nil, function() ns.ShopForTarget(selectedList, row.data.id) end)
+  row.shop:SetPoint("CENTER", row, "LEFT", COLUMN.shop, 0)
   row.whole = ns.CreateCheckbox(row, "", function(checked)
     ns.SetMovesWholeStock(selectedList, row.data.id, checked)
   end)
   row.whole:SetSize(20, 20)
-  row.whole:SetPoint("TOPLEFT", 294, -1)
+  row.whole:SetPoint("CENTER", row, "LEFT", COLUMN.all, 0)
   row.whole:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Move the whole stock")
@@ -74,7 +85,7 @@ local function BuildRecipeRow(row)
   end)
   row.whole:SetScript("OnLeave", GameTooltip_Hide)
   row.keep = ns.CreateNumberBox(row, 0, function(n) ns.SetKeepInBags(selectedList, row.data.id, n) end)
-  row.keep:SetPoint("LEFT", 345, 0)
+  row.keep:SetPoint("CENTER", row, "LEFT", COLUMN.keep, 0)
   row.keep:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Keep in your bags")
@@ -82,19 +93,14 @@ local function BuildRecipeRow(row)
     GameTooltip:Show()
   end)
   row.keep:SetScript("OnLeave", GameTooltip_Hide)
-  row.remove = ns.CreateRowButton(row, "x", "Remove from this list", function(self)
-    ns.ToggleInList(selectedList, self.data.id)
+  row.counts = ns.CreateText(row)
+  row.counts:SetPoint("TOPLEFT", COLUMN.counts, -6)
+  row.wanted = ns.CreateText(row)
+  row.wanted:SetPoint("TOPLEFT", COLUMN.counts, -20)
+  row.remove = ns.CreateIconButton(row, ns.IconText("trash", 14), 28, "Remove from this list", nil, function()
+    ns.ToggleInList(selectedList, row.data.id)
   end)
   row.remove:SetPoint("RIGHT", -4, 0)
-  row.target = ns.CreateNumberBox(row, 1, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
-  row.target:SetPoint("RIGHT", row.remove, "LEFT", -8, 0)
-  row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
-  row.stock:SetPoint("RIGHT", row.target, "LEFT", -10, 0)
-  row.stock:SetWidth(50) -- so the + is in the same place on every row
-  row.shop = ns.CreateRowButton(row, "+", "Put what's missing on the shopping list", function(self)
-    ns.ShopForTarget(selectedList, self.data.id)
-  end)
-  row.shop:SetPoint("RIGHT", row.stock, "LEFT", -4, 0)
 
   row:SetScript("OnClick", function(self)
     if not ns.HandleItemClick(ns.ItemOf(self.data.id)) then ns.ShowRecipe(self.data.id) end
@@ -121,20 +127,22 @@ local function UpdateRecipeRow(row, data)
   row.whole:SetChecked(ns.MovesWholeStock(selectedList, data.id))
   row.shop:SetShown(ns.MissingForTarget(selectedList, data.id) > 0)
 
-  local info, stock = recipe and ns.db.professions[ns.SkillOf(data.id)].name
-    or ns.IsPlainItem(data.id) and "Not crafted" or "", ""
+  row.info:SetText(recipe and ns.db.professions[ns.SkillOf(data.id)].name
+    or ns.IsPlainItem(data.id) and "Not crafted" or "")
+
+  local stock, counts = "", ""
   local color = { 1, 1, 1 } -- enchants can't be in stock
   if item then
     local bags, bank = ns.CountInBags(item), ns.CountInBank(item)
-    info = string.format("%s   %s %d   %s %d", info, ns.ItemIconText(BAG, 12), bags, ns.ItemIconText(COINS, 12), bank)
+    counts = string.format("%s %d   %s %d", ns.ItemIconText(BAG, 12), bags, ns.ItemIconText(COINS, 12), bank)
     stock = bags + bank .. " /"
     color = TargetColor(bags + bank, target)
   end
   row.name:SetTextColor(unpack(color))
   row.stock:SetTextColor(unpack(color))
+  row.counts:SetText(counts)
   local wanted = ns.ShoppingCount(data.id)
-  if wanted > 0 then info = info .. "   " .. ns.IconText("cart", 12) .. " " .. wanted end
-  row.info:SetText(info)
+  row.wanted:SetText(wanted > 0 and ns.IconText("cart", 12) .. " " .. wanted or "")
   row.stock:SetText(stock)
 end
 
@@ -175,9 +183,11 @@ local function CreateRecipePanel()
   recipeList:SetPoint("BOTTOMRIGHT", -22, 6)
   -- Column headings, centered above what they're for.
   local headings = {}
-  for i, heading in ipairs({ { "All", "TOPLEFT", 304 }, { "Keep", "TOPLEFT", 363 }, { "Target", "TOPRIGHT", -50 } }) do
+  for i, heading in ipairs({
+    { "Target", COLUMN.target }, { "All", COLUMN.all }, { "Keep", COLUMN.keep }, { "Stock", COLUMN.counts + 40 },
+  }) do
     headings[i] = ns.CreateText(page, "GameFontNormalSmall", "CENTER")
-    headings[i]:SetPoint("BOTTOM", recipeList, heading[2], heading[3], 9)
+    headings[i]:SetPoint("BOTTOM", recipeList, "TOPLEFT", heading[2], 9)
     headings[i]:SetText(heading[1])
   end
   emptyText = ns.CreateText(panel, "GameFontDisable", "CENTER")
