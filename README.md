@@ -18,7 +18,7 @@ Browse by category or search all professions at once, by recipe or reagent name.
 
 Names have the usual difficulty colors, with white instead of gray for recipes that no longer raise your skill. Blue recipes are known by another of your characters, and red ones by none of them; untick **Known only** to see those. Recipes left over in the game from other versions, such as Season of Discovery, are left out, unless one of your characters knows them.
 
-Click the star at the end of a row to star a recipe, and tick **Starred** to see only those. Stars are shared by all your characters. Recipes you mark as favorites in the game's own window get a star here too, but starring here doesn't change the game's favorites.
+Click the star at the end of a row to star a recipe, and tick **Starred** to see only those. Stars are the same as the favorites in the game's own profession window, so changing one there changes it here, and the other way around. The game only lets favorites be changed while the profession is open, so a star you change at another time is passed on the next time you open it. A recipe your character doesn't know yet can't be a favorite in the game; its star is passed on once you've learned it.
 
 ### Lists
 

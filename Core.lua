@@ -75,7 +75,7 @@ local function Defaults(saved, defaults)
 end
 
 ns.On("PLAYER_LOGIN", function()
-  BusinessPartnerDB = Defaults(BusinessPartnerDB, { professions = {}, chars = {}, lists = {}, starred = {} })
+  BusinessPartnerDB = Defaults(BusinessPartnerDB, { professions = {}, chars = {}, lists = {} })
   BusinessPartnerCharDB = Defaults(BusinessPartnerCharDB, {
     shopping = {}, materialOrder = {}, knownOnly = true, showTracker = true,
   })
@@ -89,6 +89,7 @@ ns.On("PLAYER_LOGIN", function()
   ns.db.chars[guid] = char
   ns.char = char
 
+  ns.SetUpStars()
   ns.IndexCatalog()
   ns.SetUpKeepList()
   ns.CreateWindow()
