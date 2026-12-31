@@ -7,7 +7,7 @@ local COINS, BAG = "INV_Misc_Coin_01", "INV_Misc_Bag_08" -- the bank and the bag
 
 local page, listNames, recipeList, title, emptyText, dropTarget, hideMetBox, keepButton, targetHeading
 local keepHint -- explains the keep list while it's selected
-local bankButtons = {} -- work only while the bank is open
+local bankButtons, bankIcons = {}, {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
 local ownListButtons = {} -- not shown for the keep list
 local selectedList
@@ -25,8 +25,8 @@ StaticPopupDialogs.BUSINESSPARTNER_DELETE_LIST = {
 
 local function CreateNamePanel()
   local panel = ns.CreatePanel(page)
-  panel:SetPoint("TOPLEFT", 8, -8)
-  panel:SetPoint("BOTTOMLEFT", 8, 40)
+  panel:SetPoint("TOPLEFT", 8, -34)
+  panel:SetPoint("BOTTOMLEFT", 8, 8)
   panel:SetWidth(190)
   listNames = ns.CreateList(panel, 24, function(row)
     row.count = ns.CreateText(row, nil, "RIGHT")
@@ -44,18 +44,19 @@ local function CreateNamePanel()
     row.selected:SetShown(data.list == selectedList)
   end, function(data, before) ns.MoveBefore(ns.db.lists, data.list, before and before.list) end)
   listNames:SetPoint("TOPLEFT", 6, -6)
-  listNames:SetPoint("BOTTOMRIGHT", -22, 6)
+  listNames:SetPoint("BOTTOMRIGHT", -22, 34)
 
-  local new = ns.CreateIconButton(page, ns.IconText("plus", 14), 30, "New list", nil, function()
+  local add = ns.CreateButton(page, ns.IconText("plus", 14) .. " Add List", 190, function()
     ns.AskListName("", function(name) selectedList = ns.CreateRecipeList(name) end)
   end)
-  new:SetPoint("BOTTOMLEFT", 10, 12)
-  keepButton = ns.CreateIconButton(page, "", 154, "Keep in bags",
+  add:SetPoint("TOPLEFT", 8, -8)
+  -- Below the lists, but it doesn't scroll with them.
+  keepButton = ns.CreateIconButton(panel, "", 178, "Keep in bags",
     "How many of an item always stay in your bags, whichever list you move to the bank.", function()
     selectedList = ns.db.keepList
     ns.Refresh()
   end)
-  keepButton:SetPoint("LEFT", new, "RIGHT", 4, 0)
+  keepButton:SetPoint("BOTTOMLEFT", 6, 6)
 end
 
 -- Where the columns after the name are: their centers, but the left edge for the counts.
@@ -151,13 +152,22 @@ local function UpdateRecipeRow(row, data)
   row.stock:SetText(stock)
 end
 
-local function CreateBankButton(title, description, from, to, toBank)
-  local text = ns.ItemIconText(from, 16) .. " " .. ns.IconText("arrow", 12) .. " " .. ns.ItemIconText(to, 16)
-  local button = ns.CreateIconButton(page, text, 76, title, description, function()
+local function CreateBankButton(arrow, title, description, toBank)
+  local button = ns.CreateIconButton(page, ns.IconText(arrow, 14), 40, title, description, function()
     ns.MoveListItems(selectedList, toBank)
   end, function() return not ns.IsBankOpen() and "Open your bank first." or nil end)
+  button:SetHeight(20)
   table.insert(bankButtons, button)
   return button
+end
+
+local function CreateBankIcon(name)
+  local icon = page:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(40, 40)
+  icon:SetTexture("Interface\\Icons\\" .. name)
+  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- cuts off the border
+  table.insert(bankIcons, icon)
+  return icon
 end
 
 local function CreateRecipePanel()
@@ -180,7 +190,7 @@ local function CreateRecipePanel()
 
   local panel = ns.CreatePanel(page)
   panel:SetPoint("TOPLEFT", 206, -54)
-  panel:SetPoint("BOTTOMRIGHT", -8, 40)
+  panel:SetPoint("BOTTOMRIGHT", -8, 54)
   recipeList = ns.CreateList(panel, 38, BuildRecipeRow, UpdateRecipeRow, function(data, before)
     ns.MoveBefore(selectedList.recipes, data.id, before and before.id)
   end)
@@ -221,15 +231,18 @@ local function CreateRecipePanel()
     end
     if not anyMissing then ns.Print("You already have everything on " .. selectedList.name .. ".") end
   end)
-  addAll:SetPoint("BOTTOMRIGHT", -10, 12)
-  local toBags = CreateBankButton("Bank to bags",
-    "Fill your bags up to the targets, or with the whole stock where All is checked.",
-    COINS, BAG, false)
-  toBags:SetPoint("BOTTOMLEFT", 208, 12)
-  local toBank = CreateBankButton("Bags to bank",
+  addAll:SetPoint("BOTTOMRIGHT", -10, 17)
+  -- The coins (bank) and the bag, with an arrow for each direction between them.
+  local coins, bag = CreateBankIcon(COINS), CreateBankIcon(BAG)
+  local toBags = CreateBankButton("arrow", "Bank to bags",
+    "Fill your bags up to the targets, or with the whole stock where All is checked.", false)
+  local toBank = CreateBankButton("arrow-left", "Bags to bank",
     "Move the target quantities to the bank, or the whole stock where All is checked.\n"
-    .. "What's on Keep in bags stays in your bags.", BAG, COINS, true)
-  toBank:SetPoint("LEFT", toBags, "RIGHT", 4, 0)
+    .. "What's on Keep in bags stays in your bags.", true)
+  coins:SetPoint("BOTTOMLEFT", 208, 8)
+  toBags:SetPoint("TOPLEFT", coins, "TOPRIGHT", 4, 0)
+  toBank:SetPoint("BOTTOMLEFT", coins, "BOTTOMRIGHT", 4, 0)
+  bag:SetPoint("LEFT", coins, "RIGHT", 48, 0)
   hideMetBox = ns.CreateCheckbox(page, ns.IconText("eye", 16) .. " Only missing", function(checked)
     ns.charDB.hideTargetMet = checked
     ns.Refresh()
@@ -241,9 +254,9 @@ local function CreateRecipePanel()
     GameTooltip:Show()
   end)
   hideMetBox:SetScript("OnLeave", GameTooltip_Hide)
-  hideMetBox:SetPoint("LEFT", toBank, "RIGHT", 8, 0)
+  hideMetBox:SetPoint("LEFT", bag, "RIGHT", 12, 0)
   ownListButtons = { delete, rename }
-  listButtons = { addAll, toBags, toBank, hideMetBox, unpack(headings) }
+  listButtons = { addAll, coins, toBags, toBank, bag, hideMetBox, unpack(headings) }
 end
 
 -- Enchants can't be in stock, so they never meet their target.
@@ -273,7 +286,9 @@ function ns.CreateListsPage(parent)
     targetHeading:SetText(isKeepList and "Keep" or "Target")
     for _, button in ipairs(ownListButtons) do button:SetShown(selectedList ~= nil and not isKeepList) end
     for _, region in ipairs(listButtons) do region:SetShown(selectedList ~= nil) end
-    for _, button in ipairs(bankButtons) do button:SetEnabled(ns.IsBankOpen() and not ns.IsMovingItems()) end
+    local canMove = ns.IsBankOpen() and not ns.IsMovingItems()
+    for _, button in ipairs(bankButtons) do button:SetEnabled(canMove) end
+    for _, icon in ipairs(bankIcons) do icon:SetAlpha(canMove and 1 or 0.5) end
     hideMetBox:SetChecked(ns.charDB.hideTargetMet == true)
     emptyText:SetText(#all > 0 and "You have the target of everything on this list."
       or isKeepList and "Drag items here that should always stay in your bags."

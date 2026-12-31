@@ -26,9 +26,9 @@ You can also drag any item from your bags, bank or a merchant onto a list. If on
 
 Set a target for everything on a list: how many you want to have. The **Stock** column shows how many are in your bags (bag) and bank (coins). Names are green if you have the target, yellow if some are missing, and red if more than two thirds are. Tick **Only missing** (the eye) to see only what you still need. **Add missing** (the cart) adds what it takes to reach the targets. Pressing it again doesn't add them twice. The cart button of an item shows how many are missing, and adds only those.
 
-While your bank is open, **Bank to bags** (coins → bag) and **Bags to bank** (bag → coins) move the items on the list. Check **All** next to an item to move its whole stock. For the others, **Bank to bags** fills your bags up to the target, and **Bags to bank** moves at most the target quantity. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first. Afterwards your bags and bank are cleaned up, the same way as with the game's own cleanup buttons.
+While your bank is open, the arrows between the coins and the bag move the items on the list: → from **bank to bags**, ← from **bags to bank**. Check **All** next to an item to move its whole stock. For the others, → fills your bags up to the target, and ← moves at most the target quantity. Special bags such as quivers and reagent bags aren't filled. If there isn't room for everything, the items at the top of the list go first. Afterwards your bags and bank are cleaned up, the same way as with the game's own cleanup buttons.
 
-**Keep in bags**, next to the button for a new list, is a list that's always there. Its numbers are how many of an item stay in your bags, whichever list you move to the bank. Otherwise it works like the other lists: **Bank to bags** fills your bags up to those numbers, and **Bags to bank** moves everything beyond them.
+**Keep in bags**, below your lists, is a list that's always there. Its numbers are how many of an item stay in your bags, whichever list you move to the bank. Otherwise it works like the other lists: → fills your bags up to those numbers, and ← moves everything beyond them.
 
 ### Shopping list
 
