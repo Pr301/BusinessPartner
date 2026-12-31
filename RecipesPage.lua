@@ -133,9 +133,9 @@ local function CreateReagentRow(index)
   row.icon:SetPoint("LEFT", 2, 0)
   row.count = ns.CreateText(row, "GameFontHighlight")
   row.count:SetPoint("LEFT", 34, 0)
-  row.count:SetWidth(120)
+  row.count:SetWidth(64)
   row.name = ns.CreateText(row, "GameFontHighlight")
-  row.name:SetPoint("LEFT", 158, 0)
+  row.name:SetPoint("LEFT", 102, 0)
   row.name:SetPoint("RIGHT", -4, 0)
 
   row:SetScript("OnClick", function(self)
@@ -144,7 +144,9 @@ local function CreateReagentRow(index)
     if producer then ns.ShowRecipe(producer) end
   end)
   row:SetScript("OnEnter", function(self)
-    ns.ShowItemTooltip(self, self.itemID, ns.ProducerOf(self.itemID) and "Click to see how it's made." or nil)
+    local hint = self.bankHint
+    if ns.ProducerOf(self.itemID) then hint = (hint and hint .. "\n" or "") .. "Click to see how it's made." end
+    ns.ShowItemTooltip(self, self.itemID, hint)
   end)
   row:SetScript("OnLeave", GameTooltip_Hide)
   return row
@@ -247,8 +249,8 @@ local function RefreshDetails()
       row.itemID = reagent[2]
       row.icon:SetTexture(C_Item.GetItemIconByID(reagent[2]))
       row.name:SetText(ns.ItemName(reagent[2]))
-      row.count:SetText(ns.StockText(have, bank, reagent[1]))
-      row.count:SetTextColor(unpack(ns.StockColor(have, bank, reagent[1])))
+      row.bankHint = ns.BankHint(have, bank)
+      ns.SetStock(row.count, have + bank, reagent[1])
     end
   end
 

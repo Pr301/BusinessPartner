@@ -112,8 +112,11 @@ function ns.Materials()
   return materials
 end
 
+-- How many you have in your bags and bank together.
+function ns.MaterialTotal(material) return material.have + material.bank end
+
 -- How many aren't in your bags or bank.
-function ns.MissingMaterial(material) return math.max(0, material.need - material.have - material.bank) end
+function ns.MissingMaterial(material) return math.max(0, material.need - ns.MaterialTotal(material)) end
 
 -- For a missing material that can be crafted: puts enough of it on the shopping list.
 -- Returns false if this character can't make it.

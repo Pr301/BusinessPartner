@@ -8,15 +8,17 @@ local UNKNOWN_COLOR = { 0.7, 0.35, 0.35 }
 local ALT_COLOR = { 0.45, 0.65, 0.9 }
 
 ns.MET_COLOR = { 0.25, 0.85, 0.25 }
-ns.BANK_COLOR = { 1, 0.82, 0 } -- enough, but some of it is in the bank
 ns.MISSING_COLOR = { 1, 0.4, 0.35 }
 
-function ns.StockColor(have, bank, need)
-  return have >= need and ns.MET_COLOR or have + bank >= need and ns.BANK_COLOR or ns.MISSING_COLOR
+-- Shows how many of a reagent you have, bags and bank together, out of how many are needed.
+function ns.SetStock(text, total, need)
+  text:SetText(total .. " / " .. need)
+  text:SetTextColor(unpack(total >= need and ns.MET_COLOR or ns.MISSING_COLOR))
 end
 
-function ns.StockText(have, bank, need)
-  return have .. (bank > 0 and " |cffffd100+" .. bank .. " bank|r" or "") .. " / " .. need
+-- For tooltips: where they are, if some have to be fetched before crafting.
+function ns.BankHint(have, bank)
+  if bank > 0 then return string.format("%d in your bags, %d in your bank", have, bank) end
 end
 
 function ns.RecipeColor(id)
@@ -195,10 +197,11 @@ function ns.HandleItemClick(itemID)
 end
 
 function ns.MaterialHint(material)
-  local id = ns.ProducerOf(material.itemID)
+  local id, hint = ns.ProducerOf(material.itemID), ns.BankHint(material.have, material.bank)
   if ns.MissingMaterial(material) > 0 and id and ns.IsKnown(id) then
-    return "Click to put the missing ones on your shopping list."
+    hint = (hint and hint .. "\n" or "") .. "Click to put the missing ones on your shopping list."
   end
+  return hint
 end
 
 ---------------------------------------------------------------------------

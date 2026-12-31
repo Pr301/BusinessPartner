@@ -88,10 +88,9 @@ local function RefreshLines()
     y = y + 6
     Add("title", "Materials")
     for _, material in ipairs(materials) do
-      local done = material.have >= material.need
-      local text = string.format("%d/%d %s", math.min(material.have, material.need), material.need,
-        ns.ItemName(material.itemID))
-      if not done and material.bank > 0 then text = text .. " |cffffd100(" .. material.bank .. " in bank)|r" end
+      local total = ns.MaterialTotal(material)
+      local done = total >= material.need
+      local text = string.format("%d/%d %s", total, material.need, ns.ItemName(material.itemID))
       Add(done and "done" or "open", text).material = material
     end
   end

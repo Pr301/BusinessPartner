@@ -26,7 +26,7 @@ Set a target for each recipe: how many you want to have. The list shows how many
 
 ### Shopping list
 
-Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Materials in your bank are shown separately, because you usually have to fetch them before you can craft. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
+Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
 
 Each character has their own shopping list. Items count down as you craft them, also when you use the game's own window.
 
