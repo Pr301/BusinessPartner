@@ -142,7 +142,7 @@ function ns.CreateTracker()
     ns.charDB.trackerPosition = { tracker:GetLeft(), tracker:GetTop() }
     RestorePosition() -- anchored by its top, so it grows downwards
   end)
-  header:SetScript("OnClick", function() ns.ShowPage(3) end)
+  header:SetScript("OnClick", function() ns.ShowPage(ns.SHOPPING_PAGE) end)
   header:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Shopping list")

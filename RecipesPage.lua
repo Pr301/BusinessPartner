@@ -339,7 +339,7 @@ function ns.ShowRecipe(id)
   selectedRecipe = id
   if shownSkill and shownSkill ~= ns.SkillOf(id) then shownSkill = ns.SkillOf(id) end
   details.count:SetCount(1)
-  ns.ShowPage(1)
+  ns.ShowPage(ns.RECIPES_PAGE)
 end
 
 function ns.CreateRecipesPage(parent)

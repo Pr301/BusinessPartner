@@ -2,6 +2,8 @@ local _, ns = ...
 
 -- The main window with its three tabs.
 
+ns.LISTS_PAGE, ns.SHOPPING_PAGE, ns.RECIPES_PAGE = 1, 2, 3 -- in the order of the tabs; opens on the first
+
 local frame
 local pages = {}
 
@@ -37,9 +39,9 @@ function ns.CreateWindow()
   table.insert(UISpecialFrames, "BusinessPartnerFrame") -- Escape closes it
 
   for i, tab in ipairs({
-    { "Recipes", ns.CreateRecipesPage },
     { "Lists", ns.CreateListsPage },
     { "Shopping list", ns.CreateShoppingPage },
+    { "Recipes", ns.CreateRecipesPage },
   }) do
     local page = tab[2](frame)
     page:SetPoint("TOPLEFT", 0, -60)
