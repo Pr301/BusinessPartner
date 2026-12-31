@@ -157,28 +157,30 @@ local function Pass()
   C_Timer.After(PASS_DELAY, Pass)
 end
 
--- For each of the list's items: how many to move at most (math.huge for the whole stock), how many to
--- keep in the bags, and its rank.
-local function ReadList(list)
-  local wanted, keepInBags, rank = {}, {}, {}
+-- For each of the list's items: how many to move at most (math.huge for the whole stock), and its rank.
+local function ReadList(list, toBank)
+  local wanted, rank = {}, {}
+  -- Moving the keep list to the bank means moving everything beyond what's kept.
+  local isSurplus = toBank and ns.IsKeepList(list)
   for i, id in ipairs(list.recipes) do
     local item = ns.ItemOf(id)
     if item then
-      wanted[item] = math.max(wanted[item] or 0, ns.MovesWholeStock(list, id) and math.huge or ns.Target(list, id))
-      keepInBags[item] = math.max(keepInBags[item] or 0, ns.KeepInBags(list, id))
+      local n = (isSurplus or ns.MovesWholeStock(list, id)) and math.huge or ns.Target(list, id)
+      wanted[item] = math.max(wanted[item] or 0, n)
       rank[item] = rank[item] or i
     end
   end
-  return wanted, keepInBags, rank
+  return wanted, rank
 end
 
 -- Moves the list's items. Those set to move the whole stock move completely. Of the others, the bags are
--- filled up to the target, and at most the target quantity goes to the bank. What's to be kept in the
--- bags never goes to the bank.
+-- filled up to the target, and at most the target quantity goes to the bank. What's on the keep list
+-- never goes to the bank.
 function ns.MoveListItems(list, toBank)
   if ns.IsMovingItems() or not ns.IsBankOpen() then return end
   local from, to = toBank and BAGS or BANK, toBank and BANK or BAGS
-  local wanted, keepInBags, rank = ReadList(list)
+  local wanted, rank = ReadList(list, toBank)
+  local keepInBags = ns.KeepCounts()
   local _, available = FindStacks(from, rank)
   local _, present = FindStacks(to, rank)
 
@@ -186,7 +188,7 @@ function ns.MoveListItems(list, toBank)
   for itemID, n in pairs(wanted) do
     local movable = available[itemID]
     if toBank then
-      movable = math.max(0, movable - keepInBags[itemID])
+      movable = math.max(0, movable - (keepInBags[itemID] or 0))
     else
       n = math.max(0, n - present[itemID])
     end
@@ -197,7 +199,7 @@ function ns.MoveListItems(list, toBank)
   end
   if total == 0 then
     local text = not anyAvailable and "Nothing from %s is in your " .. (toBank and "bags." or "bank.")
-      or toBank and "Your bags only have what you keep there from %s."
+      or toBank and "Your bags only have what you want to keep there from %s."
       or "Your bags already have what %s needs."
     return ns.Print(text:format(list.name))
   end

@@ -432,6 +432,12 @@ function ns.ShowListMenu(owner, id)
         function() return ns.ListContains(list, id) end,
         function() ns.ToggleInList(list, id) end)
     end
+    if ns.ItemOf(id) then -- an enchant can't be in your bags
+      local list = ns.db.keepList
+      root:CreateCheckbox(list.name,
+        function() return ns.ListContains(list, id) end,
+        function() ns.ToggleInList(list, id) end)
+    end
     root:CreateButton("New list...", function()
       ns.AskListName("", function(name) ns.ToggleInList(ns.CreateRecipeList(name), id) end)
     end)

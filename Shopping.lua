@@ -2,11 +2,11 @@ local _, ns = ...
 
 -- Recipe lists, shared by all characters, and this character's shopping list.
 --
--- lists = { { name, recipes = { id, ... }, targets = { [id] = n }, whole = { [id] = true },
---             keep = { [id] = n } }, ... }
+-- lists = { { name, recipes = { id, ... }, targets = { [id] = n }, whole = { [id] = true } }, ... }
 --   targets: how many of each to keep in stock; 1 if not set
 --   whole: set if moving to or from the bank moves the whole stock instead of the target quantity
---   keep: how many stay in the bags when moving to the bank; 0 if not set
+-- keepList: the same, but it can't be renamed or deleted. Its targets are how many always stay in the bags,
+--   whichever list is moved to the bank.
 -- shopping = { { id, n }, ... }
 --
 -- An ID is a recipe ID, or a negative item ID for an item that's bought or gathered instead of made.
@@ -67,7 +67,6 @@ function ns.ToggleInList(list, id)
     tDeleteItem(list.recipes, id)
     if list.targets then list.targets[id] = nil end
     if list.whole then list.whole[id] = nil end
-    if list.keep then list.keep[id] = nil end
   else
     table.insert(list.recipes, id)
   end
@@ -90,12 +89,34 @@ function ns.SetMovesWholeStock(list, id, whole)
   ns.Refresh()
 end
 
-function ns.KeepInBags(list, id) return list.keep and list.keep[id] or 0 end
+function ns.IsKeepList(list) return list ~= nil and list == ns.db.keepList end
 
-function ns.SetKeepInBags(list, id, n)
-  list.keep = list.keep or {}
-  list.keep[id] = n > 0 and n or nil
-  ns.Refresh()
+-- Item ID -> how many to keep in the bags.
+function ns.KeepCounts()
+  local counts, list = {}, ns.db.keepList
+  for _, id in ipairs(list.recipes) do
+    local item = ns.ItemOf(id)
+    if item then counts[item] = math.max(counts[item] or 0, ns.Target(list, id)) end
+  end
+  return counts
+end
+
+function ns.SetUpKeepList()
+  local keepList = ns.db.keepList or { recipes = {} }
+  ns.db.keepList = keepList
+  keepList.name = "Keep in bags"
+  keepList.targets = keepList.targets or {}
+  -- Before 1.12 every list had its own numbers for this. Takes them over, the highest if there are several.
+  for _, list in ipairs(ns.db.lists) do
+    for _, id in ipairs(list.recipes) do
+      local n = list.keep and list.keep[id]
+      if n then
+        if not ns.ListContains(keepList, id) then table.insert(keepList.recipes, id) end
+        keepList.targets[id] = math.max(keepList.targets[id] or 0, n)
+      end
+    end
+    list.keep = nil
+  end
 end
 
 -- How many are still needed to reach the target. Enchants can't be in stock, so they always count in full.

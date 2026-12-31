@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Saved data, events and the slash command.
 --
--- BusinessPartnerDB (account): professions (the recipe catalog), chars (who knows what), lists.
+-- BusinessPartnerDB (account): professions (the recipe catalog), chars (who knows what), lists, keepList.
 -- BusinessPartnerCharDB (character): the shopping list, the order of its materials, filters and the tracker's state.
 
 ns.TITLE = "BusinessPartner"
@@ -90,6 +90,7 @@ ns.On("PLAYER_LOGIN", function()
   ns.char = char
 
   ns.IndexCatalog()
+  ns.SetUpKeepList()
   ns.CreateWindow()
   ns.CreateTracker()
   ns.Refresh()
