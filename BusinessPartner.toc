@@ -2,10 +2,10 @@
 ## Title: BusinessPartner
 ## Notes: Browse the recipes of all your professions, group them in lists, and craft everything on a shopping list.
 ## Author: pulsar
-## Version: 1.3.0
+## Version: 1.4.0
 ## SavedVariables: BusinessPartnerDB
 ## SavedVariablesPerCharacter: BusinessPartnerCharDB
-## OptionalDeps: BagBrother
+## OptionalDeps: BagBrother, Auctionator
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## AddonCompartmentFunc: BusinessPartner_Toggle
 
@@ -14,6 +14,7 @@ Stock.lua
 Bank.lua
 Recipes.lua
 Shopping.lua
+Prices.lua
 Crafting.lua
 Widgets.lua
 RecipesPage.lua

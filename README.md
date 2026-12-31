@@ -34,6 +34,12 @@ Set how many of each item you want. The materials for all of them are added up h
 
 Each character has their own shopping list. Items count down as you craft them, also when you use the game's own window.
 
+### Prices
+
+If [Auctionator](https://www.curseforge.com/wow/addons/auctionator) is installed, the shopping list shows what every item and material costs for the quantity on the list. Below the materials are the cost of all of them and of only the ones you don't have; below the items is what buying them ready-made would cost. Hover over a row for the price of one, and for what the materials of an item cost.
+
+Prices are the last ones Auctionator saw at the auction house, or a vendor's price if that's lower, so scan now and then. `+ ?` after a total means some prices aren't known, or that something, like an enchant, can't be bought. Something you're making as a material for something else on the list isn't counted twice.
+
 ### Bank
 
 Bank items are counted the way Bagnon does it for the character you're playing: by asking the game, which remembers your bank. If the game reports none of an item while you're away from the bank and [Bagnon](https://www.curseforge.com/wow/addons/bagnon) is installed, its saved copy from your last visit is used. The bank of your other characters isn't counted.

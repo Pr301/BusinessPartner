@@ -181,12 +181,13 @@ function ns.ShowItemTooltip(owner, itemID, hint)
   GameTooltip:Show()
 end
 
-function ns.ShowRecipeTooltip(owner, id)
+function ns.ShowRecipeTooltip(owner, id, hint)
   local item = ns.ItemOf(id)
-  if item then return ns.ShowItemTooltip(owner, item) end
+  if item then return ns.ShowItemTooltip(owner, item, hint) end
   if not ns.Recipe(id) then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetSpellByID(id)
+  if hint then GameTooltip:AddLine(hint, 0.25, 0.85, 0.25, true) end
   GameTooltip:Show()
 end
 
@@ -199,6 +200,13 @@ end
 
 function ns.MaterialHint(material)
   local id, hint = ns.ProducerOf(material.itemID), ns.BankHint(material.have, material.bank)
+  local price, missing = ns.Price(material.itemID), ns.MissingMaterial(material)
+  if price then
+    hint = (hint and hint .. "\n" or "") .. "Price for one: " .. ns.MoneyText(price)
+    if missing > 0 then
+      hint = string.format("%s\nThe %d you don't have: %s", hint, missing, ns.MoneyText(price * missing))
+    end
+  end
   if ns.MissingMaterial(material) > 0 and id and ns.IsKnown(id) then
     hint = (hint and hint .. "\n" or "") .. "Click to put the missing ones on your shopping list."
   end
