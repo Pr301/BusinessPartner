@@ -1,0 +1,51 @@
+# BusinessPartner
+
+A World of Warcraft addon for **WoW Forever**. It shows the recipes of all your professions in one window, lets you group them in lists, and turns a shopping list into the materials you need and the crafts to make.
+
+## Install
+
+Copy this folder into `World of Warcraft/_forever_/Interface/AddOns/BusinessPartner`. The folder must be named `BusinessPartner`.
+
+## Usage
+
+Type `/bp` or `/businesspartner`, or pick BusinessPartner in the addon menu on the minimap.
+
+The first time, click each of your professions at the top of the window once. The game only lists a profession's recipes while it's open, so that's when they're saved. After that you can browse and search them at any time, including from your other characters. Opening a profession in the game's own window works too.
+
+### Recipes
+
+Browse by category or search all professions at once, by recipe or reagent name. Select a recipe to see its reagents, craft it, or add it to a list or the shopping list. Click a reagent to see how it's made.
+
+Names have the usual difficulty colors. Blue recipes are known by another of your characters, and red ones by none of them; untick **Known only** to see those.
+
+### Lists
+
+Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. **Add all to shopping list** adds everything on a list, as many of each as you enter. Lists are shared by all your characters.
+
+### Shopping list
+
+Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
+
+Each character has their own shopping list. Items count down as you craft them, also when you use the game's own window.
+
+### Craft all
+
+The game only lets addons open a profession or start crafting when you click, so **Craft all** can't run unattended. Each click does the next step: a whole batch of one recipe, or opening the next profession. The text next to the button says what comes next. Keep clicking until the list is empty.
+
+Recipes without enough materials are skipped until you have them, and so are ones that need a missing tool, such as an anvil.
+
+| Command | What it does |
+| --- | --- |
+| `/bp` | Open or close the window |
+| `/bp tracker` | Show or hide the material tracker |
+| `/bp help` | List the commands in chat |
+
+## Limits
+
+- Enchants and other recipes that need a target can be on a list and count towards the materials, but you craft them in the game's own window.
+- Recipes that make a varying number of items are planned with the lowest number, so you may end up with a few extra.
+- Not tested in game yet.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: BusinessPartner
+## Notes: Browse the recipes of all your professions, group them in lists, and craft everything on a shopping list.
+## Author: pulsar
+## Version: 1.0.0
+## SavedVariables: BusinessPartnerDB
+## SavedVariablesPerCharacter: BusinessPartnerCharDB
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## AddonCompartmentFunc: BusinessPartner_Toggle
+
+Core.lua
+Recipes.lua
+Shopping.lua
+Crafting.lua
+Widgets.lua
+RecipesPage.lua
+ListsPage.lua
+ShoppingPage.lua
+Window.lua
+Tracker.lua
