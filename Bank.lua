@@ -13,7 +13,10 @@ for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9 do 
 local PASS_DELAY, MAX_IDLE_PASSES = 0.2, 15 -- gives up after 3 seconds without any item moving
 
 local atBank = false
-local job -- { items, from, to, start, left, idle } while moving
+-- While moving: { keep, rank, from, to, start, left, idle }
+--   keep: item ID -> how many stay where they are
+--   rank: item ID -> its place on the list
+local job
 
 function ns.IsBankOpen() return atBank and C_Bank.CanViewBank(Enum.BankType.Character) end
 function ns.IsMovingItems() return job ~= nil end
@@ -26,20 +29,28 @@ local function Finish(problem)
   ns.Refresh()
 end
 
--- All stacks of the job's items in the given bags, and how many items that is.
-local function FindStacks(bags)
-  local stacks, total = {}, 0
+-- All stacks of the ranked items, and the total count of each. They're in list order, so the first ones go
+-- first if there's little room. Of one item the smallest stacks come first, so few have to be split.
+local function FindStacks(bags, rank)
+  local stacks, counts = {}, {}
+  for itemID in pairs(rank) do counts[itemID] = 0 end
   for _, bag in ipairs(bags) do
     for slot = 1, Container.GetContainerNumSlots(bag) do
       local info = Container.GetContainerItemInfo(bag, slot)
-      if info and job.items[info.itemID] then
+      if info and rank[info.itemID] then
         table.insert(stacks, { bag = bag, slot = slot, item = info.itemID, count = info.stackCount,
           locked = info.isLocked })
-        total = total + info.stackCount
+        counts[info.itemID] = counts[info.itemID] + info.stackCount
       end
     end
   end
-  return stacks, total
+  table.sort(stacks, function(a, b)
+    if a.item ~= b.item then return rank[a.item] < rank[b.item] end
+    if a.count ~= b.count then return a.count < b.count end
+    if a.bag ~= b.bag then return a.bag < b.bag end
+    return a.slot < b.slot
+  end)
+  return stacks, counts
 end
 
 -- Bags for one kind of item, such as quivers and reagent bags, are left alone.
@@ -55,14 +66,16 @@ local function FindEmptySlots(bags)
 end
 
 -- Tops up a stack that has room, or takes an empty slot. Each target is used once per pass.
+-- Also returns how many fit there.
 local function TakeTarget(stack, partial, empty)
   local size = C_Item.GetItemMaxStackSizeByID(stack.item) or 1
   for i, target in ipairs(partial) do
     if target.item == stack.item and not target.locked and target.count < size then
-      return table.remove(partial, i)
+      table.remove(partial, i)
+      return target, size - target.count
     end
   end
-  return table.remove(empty, 1)
+  return table.remove(empty, 1), size
 end
 
 local function Pass()
@@ -70,7 +83,12 @@ local function Pass()
   if not ns.IsBankOpen() then return Finish("The bank was closed.") end
   if InCombatLockdown() then return Finish("Stopped because you're in combat.") end
 
-  local stacks, left = FindStacks(job.from)
+  local stacks, surplus = FindStacks(job.from, job.rank)
+  local left = 0
+  for itemID, count in pairs(surplus) do
+    surplus[itemID] = math.max(0, count - job.keep[itemID])
+    left = left + surplus[itemID]
+  end
   job.idle = left < job.left and 0 or job.idle + 1
   job.left = left
   if left == 0 then return Finish() end
@@ -79,15 +97,21 @@ local function Pass()
   local inTransit = false
   for _, stack in ipairs(stacks) do inTransit = inTransit or stack.locked end
   if not inTransit then
-    local partial, empty = FindStacks(job.to), FindEmptySlots(job.to)
+    local partial, empty = FindStacks(job.to, job.rank), FindEmptySlots(job.to)
     local anyTarget = false
     for _, stack in ipairs(stacks) do
-      local target = TakeTarget(stack, partial, empty)
+      local target, room
+      if surplus[stack.item] > 0 then target, room = TakeTarget(stack, partial, empty) end
       if target then
         anyTarget = true
         ClearCursor()
-        Container.PickupContainerItem(stack.bag, stack.slot)
+        if surplus[stack.item] >= stack.count then
+          Container.PickupContainerItem(stack.bag, stack.slot) -- what doesn't fit stays behind
+        else
+          Container.SplitContainerItem(stack.bag, stack.slot, math.min(surplus[stack.item], room))
+        end
         Container.PickupContainerItem(target.bag, target.slot)
+        surplus[stack.item] = surplus[stack.item] - math.min(stack.count, surplus[stack.item])
       end
     end
     if not anyTarget then return Finish(job.to == BAGS and "Your bags are full." or "Your bank is full.") end
@@ -97,21 +121,41 @@ local function Pass()
   C_Timer.After(PASS_DELAY, Pass)
 end
 
--- Moves all of the list's items, however many there are.
+-- How many of each of the list's items to move at most (math.huge for the whole stock), and their ranks.
+local function Wanted(list)
+  local wanted, rank = {}, {}
+  for i, id in ipairs(list.recipes) do
+    local item = ns.ItemOf(id)
+    if item then
+      wanted[item] = math.max(wanted[item] or 0, ns.MovesWholeStock(list, id) and math.huge or ns.Target(list, id))
+      rank[item] = rank[item] or i
+    end
+  end
+  return wanted, rank
+end
+
+-- Moves the list's items. Those set to move the whole stock move completely. Of the others, the bags are
+-- filled up to the target, and at most the target quantity goes to the bank.
 function ns.MoveListItems(list, toBank)
   if job or not ns.IsBankOpen() then return end
-  local items = {}
-  for _, id in ipairs(list.recipes) do
-    local item = ns.ItemOf(id)
-    if item then items[item] = true end
+  local from, to = toBank and BAGS or BANK, toBank and BANK or BAGS
+  local wanted, rank = Wanted(list)
+  local _, available = FindStacks(from, rank)
+  local _, present = FindStacks(to, rank)
+
+  local keep, total, anyAvailable = {}, 0, false
+  for itemID, n in pairs(wanted) do
+    if not toBank then n = math.max(0, n - present[itemID]) end
+    local moving = math.min(available[itemID], n)
+    keep[itemID] = available[itemID] - moving
+    total = total + moving
+    anyAvailable = anyAvailable or available[itemID] > 0
   end
-  job = { items = items, from = toBank and BAGS or BANK, to = toBank and BANK or BAGS, idle = 0 }
-  local _, total = FindStacks(job.from)
   if total == 0 then
-    job = nil
-    return ns.Print(string.format("Nothing from %s is in your %s.", list.name, toBank and "bags" or "bank"))
+    return ns.Print(anyAvailable and "Your bags already have what " .. list.name .. " needs."
+      or string.format("Nothing from %s is in your %s.", list.name, toBank and "bags" or "bank"))
   end
-  job.start, job.left = total, total
+  job = { keep = keep, rank = rank, from = from, to = to, start = total, left = total, idle = 0 }
   Pass()
   ns.Refresh()
 end
