@@ -133,9 +133,9 @@ local function CreateReagentRow(index)
   row.icon:SetPoint("LEFT", 2, 0)
   row.count = ns.CreateText(row, "GameFontHighlight")
   row.count:SetPoint("LEFT", 34, 0)
-  row.count:SetWidth(64)
+  row.count:SetWidth(120)
   row.name = ns.CreateText(row, "GameFontHighlight")
-  row.name:SetPoint("LEFT", 102, 0)
+  row.name:SetPoint("LEFT", 158, 0)
   row.name:SetPoint("RIGHT", -4, 0)
 
   row:SetScript("OnClick", function(self)
@@ -243,12 +243,12 @@ local function RefreshDetails()
     local row = reagentRows[i]
     row:SetShown(reagent ~= nil)
     if reagent then
-      local have = ns.CountItems(reagent)
+      local have, bank = ns.CountItems(reagent), ns.CountToFetch(reagent)
       row.itemID = reagent[2]
       row.icon:SetTexture(C_Item.GetItemIconByID(reagent[2]))
       row.name:SetText(ns.ItemName(reagent[2]))
-      row.count:SetText(have .. " / " .. reagent[1])
-      row.count:SetTextColor(unpack(have >= reagent[1] and ns.MET_COLOR or ns.MISSING_COLOR))
+      row.count:SetText(ns.StockText(have, bank, reagent[1]))
+      row.count:SetTextColor(unpack(ns.StockColor(have, bank, reagent[1])))
     end
   end
 

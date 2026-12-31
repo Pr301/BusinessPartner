@@ -84,18 +84,12 @@ function ns.ItemName(itemID)
   return "Item " .. itemID
 end
 
--- Includes the bank when the game lets you craft from it.
-function ns.CountItems(reagent)
-  local count = 0
-  for i = 2, #reagent do count = count + ItemUtil.GetCraftingReagentCount(reagent[i]) end
-  return count
-end
-
--- How many times the recipe can be made with what you carry.
-function ns.CraftableCount(recipe)
+-- How many times the recipe can be made with what you carry, or also with what's in the bank.
+function ns.CraftableCount(recipe, withBank)
   local count = math.huge
   for _, reagent in ipairs(recipe.reagents) do
-    count = math.min(count, math.floor(ns.CountItems(reagent) / reagent[1]))
+    local have = ns.CountItems(reagent) + (withBank and ns.CountToFetch(reagent) or 0)
+    count = math.min(count, math.floor(have / reagent[1]))
   end
   return count
 end

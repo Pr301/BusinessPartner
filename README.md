@@ -20,13 +20,19 @@ Names have the usual difficulty colors. Blue recipes are known by another of you
 
 ### Lists
 
-Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. **Add all to shopping list** adds everything on a list, as many of each as you enter. Lists are shared by all your characters.
+Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. Lists and their targets are shared by all your characters.
+
+Set a target for each recipe: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
 
 ### Shopping list
 
-Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
+Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Materials in your bank are shown separately, because you usually have to fetch them before you can craft. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
 
 Each character has their own shopping list. Items count down as you craft them, also when you use the game's own window.
+
+### Bank
+
+Bank items are counted the way Bagnon does it for the character you're playing: by asking the game, which remembers your bank. If the game reports none of an item while you're away from the bank and [Bagnon](https://www.curseforge.com/wow/addons/bagnon) is installed, its saved copy from your last visit is used. The bank of your other characters isn't counted.
 
 ### Craft all
 

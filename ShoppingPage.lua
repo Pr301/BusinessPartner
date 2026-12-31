@@ -89,8 +89,8 @@ end
 local function UpdateMaterialRow(row, material)
   row.icon:SetTexture(C_Item.GetItemIconByID(material.itemID))
   row.name:SetText(ns.ItemName(material.itemID))
-  row.count:SetText(material.have .. " / " .. material.need)
-  row.count:SetTextColor(unpack(material.have >= material.need and ns.MET_COLOR or ns.MISSING_COLOR))
+  row.count:SetText(ns.StockText(material.have, material.bank, material.need))
+  row.count:SetTextColor(unpack(ns.StockColor(material.have, material.bank, material.need)))
 end
 
 local function CreateHeading(text, x)

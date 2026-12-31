@@ -1,8 +1,9 @@
 local _, ns = ...
 
--- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions.
+-- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions, and each
+-- recipe has a target: how many you want to have in your bags and bank.
 
-local page, listNames, recipeList, countBox, title, emptyText
+local page, listNames, recipeList, title, emptyText
 local listButtons = {} -- shown only while a list is selected
 local selectedList
 
@@ -51,21 +52,23 @@ local function BuildRecipeRow(row)
   row.icon:SetSize(24, 24)
   row.icon:SetPoint("LEFT", 6, 0)
   row.name = ns.CreateText(row, "GameFontHighlight")
-  row.name:SetPoint("LEFT", 38, 0)
-  row.name:SetWidth(240)
-  row.profession = ns.CreateText(row, "GameFontDisableSmall")
-  row.profession:SetPoint("LEFT", 284, 0)
-  row.profession:SetWidth(110)
+  row.name:SetPoint("TOPLEFT", 38, -5)
+  row.name:SetWidth(300)
+  row.info = ns.CreateText(row, "GameFontDisableSmall")
+  row.info:SetPoint("TOPLEFT", 38, -20)
+  row.info:SetWidth(300)
   row.remove = ns.CreateRowButton(row, "x", "Remove from this list", function(self)
     ns.ToggleInList(selectedList, self.data.id)
   end)
   row.remove:SetPoint("RIGHT", -4, 0)
-  row.shop = ns.CreateRowButton(row, "+", "Add to the shopping list", function(self)
-    ns.AddToShopping(self.data.id, countBox.count)
+  row.shop = ns.CreateRowButton(row, "+", "Put what's missing on the shopping list", function(self)
+    ns.ShopForAtLeast(self.data.id, ns.MissingForTarget(selectedList, self.data.id))
   end)
   row.shop:SetPoint("RIGHT", row.remove, "LEFT", -4, 0)
-  row.wanted = ns.CreateText(row, nil, "RIGHT")
-  row.wanted:SetPoint("RIGHT", row.shop, "LEFT", -4, 0)
+  row.target = ns.CreateCountBox(row, function(n) ns.SetTarget(selectedList, row.data.id, n) end)
+  row.target:SetPoint("RIGHT", row.shop, "LEFT", -28, 0)
+  row.stock = ns.CreateText(row, "GameFontHighlight", "RIGHT")
+  row.stock:SetPoint("RIGHT", row.target.minus, "LEFT", -4, 0)
 
   row:SetScript("OnClick", function(self)
     local recipe = ns.Recipe(self.data.id)
@@ -76,13 +79,25 @@ local function BuildRecipeRow(row)
 end
 
 local function UpdateRecipeRow(row, data)
-  local recipe, wanted = ns.Recipe(data.id), ns.ShoppingCount(data.id)
+  local recipe = ns.Recipe(data.id)
   row.icon:SetTexture(recipe and recipe.icon)
   row.name:SetText(recipe and recipe.name or "Recipe " .. data.id)
   row.name:SetTextColor(unpack(ns.RecipeColor(data.id)))
-  row.profession:SetText(recipe and ns.db.professions[ns.SkillOf(data.id)].name or "")
-  row.shop:SetShown(recipe ~= nil)
-  row.wanted:SetText(wanted > 0 and wanted .. " to make" or "")
+  local target = ns.Target(selectedList, data.id)
+  row.target:SetCount(target)
+  row.shop:SetShown(ns.MissingForTarget(selectedList, data.id) > 0)
+
+  local info, stock = recipe and ns.db.professions[ns.SkillOf(data.id)].name or "", ""
+  if recipe and recipe.item then
+    local bags, bank = ns.CountInBags(recipe.item), ns.CountInBank(recipe.item)
+    info = string.format("%s, %d in bags, %d in bank", info, bags, bank)
+    stock = bags + bank .. " /"
+    row.stock:SetTextColor(unpack(bags + bank >= target and ns.MET_COLOR or ns.MISSING_COLOR))
+  end
+  local wanted = ns.ShoppingCount(data.id)
+  if wanted > 0 then info = info .. ", " .. wanted .. " on shopping list" end
+  row.info:SetText(info)
+  row.stock:SetText(stock)
 end
 
 local function CreateRecipePanel()
@@ -106,25 +121,26 @@ local function CreateRecipePanel()
   local panel = ns.CreatePanel(page)
   panel:SetPoint("TOPLEFT", 246, -38)
   panel:SetPoint("BOTTOMRIGHT", -8, 40)
-  recipeList = ns.CreateList(panel, 30, BuildRecipeRow, UpdateRecipeRow)
+  recipeList = ns.CreateList(panel, 38, BuildRecipeRow, UpdateRecipeRow)
   recipeList:SetPoint("TOPLEFT", 6, -6)
   recipeList:SetPoint("BOTTOMRIGHT", -22, 6)
   emptyText = ns.CreateText(panel, "GameFontDisable", "CENTER")
   emptyText:SetPoint("CENTER")
 
-  local addAll = ns.CreateButton(page, "Add all to shopping list", 180, function()
-    if countBox:HasFocus() then countBox:ClearFocus() end
+  local addAll = ns.CreateButton(page, "Add missing to shopping list", 200, function()
+    local anyMissing = false
     for _, id in ipairs(selectedList.recipes) do
-      if ns.Recipe(id) then ns.AddToShopping(id, countBox.count) end
+      local missing = ns.MissingForTarget(selectedList, id)
+      ns.ShopForAtLeast(id, missing)
+      anyMissing = anyMissing or missing > 0
     end
+    if not anyMissing then ns.Print("You already have everything on " .. selectedList.name .. ".") end
   end)
   addAll:SetPoint("BOTTOMRIGHT", -10, 12)
-  countBox = ns.CreateCountBox(page)
-  countBox:SetPoint("RIGHT", addAll, "LEFT", -28, 0)
   local label = ns.CreateText(page)
-  label:SetPoint("RIGHT", countBox.minus, "LEFT", -4, 0)
-  label:SetText("How many of each:")
-  listButtons = { delete, rename, addAll, countBox, countBox.minus, countBox.plus, label }
+  label:SetPoint("RIGHT", addAll, "LEFT", -10, 0)
+  label:SetText("Counts what's in your bags and bank.")
+  listButtons = { delete, rename, addAll, label }
 end
 
 function ns.CreateListsPage(parent)

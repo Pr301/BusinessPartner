@@ -33,7 +33,9 @@ function ns.CraftStatus(id, wanted)
   if recipe.targeted then return 0, "Craft it in the game's window" end
   if ns.IsOnCooldown(id) then return 0, "On cooldown" end
   local count = math.min(ns.CraftableCount(recipe), wanted)
-  if count == 0 then return 0, "Missing materials" end
+  if count == 0 then
+    return 0, ns.CraftableCount(recipe, true) > 0 and "Get the materials from your bank" or "Missing materials"
+  end
   -- Only known for sure while the profession is open.
   if ns.OpenSkillLine() == ns.SkillOf(id) then
     local requirement = MissingRequirement(id)

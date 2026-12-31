@@ -91,6 +91,7 @@ local function RefreshLines()
       local done = material.have >= material.need
       local text = string.format("%d/%d %s", math.min(material.have, material.need), material.need,
         ns.ItemName(material.itemID))
+      if not done and material.bank > 0 then text = text .. " |cffffd100(" .. material.bank .. " in bank)|r" end
       Add(done and "done" or "open", text).material = material
     end
   end
