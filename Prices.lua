@@ -47,8 +47,9 @@ function ns.MaterialCostText(recipe, n)
   return sum:Text()
 end
 
--- Returns the cost of buying the items on the shopping list, and of the materials you don't have. If something on the list is also a material for something else on it, it's made rather than
--- bought: it doesn't count as a material, and as an item only what's left over counts.
+-- Returns the cost of buying the items on the shopping list, and of the materials you don't have. If
+-- something on the list is also a material for something else on it, it's made rather than bought: it
+-- doesn't count as a material, and as an item only what's left over counts.
 function ns.ShoppingCostTexts(materials)
   local made, needed = {}, {}
   for _, entry in ipairs(ns.charDB.shopping) do

@@ -59,10 +59,11 @@ end
 function ns.ListContains(list, id) return tContains(list.recipes, id) end
 
 function ns.ToggleInList(list, id)
-  if tDeleteItem(list.recipes, id) == 0 then
+  if ns.ListContains(list, id) then
+    tDeleteItem(list.recipes, id)
+    if list.targets then list.targets[id] = nil end
+  else
     table.insert(list.recipes, id)
-  elseif list.targets then
-    list.targets[id] = nil
   end
   ns.Refresh()
 end
@@ -98,6 +99,11 @@ local function FindEntry(id)
   for i, entry in ipairs(ns.charDB.shopping) do
     if entry.id == id then return entry, i end
   end
+end
+
+-- Moves an entry before another one, or to the end. Crafting follows this order too.
+function ns.MoveShoppingEntry(id, before)
+  ns.MoveBefore(ns.charDB.shopping, FindEntry(id), before and FindEntry(before))
 end
 
 -- Sets the count of an entry; 0 removes it.
@@ -146,7 +152,7 @@ ns.On("BAG_UPDATE_DELAYED", RemoveObtained)
 -- Some recipes make several items at once. Counts on the lowest yield, so you never end up short.
 function ns.CraftsNeeded(recipe, n) return math.ceil(n / recipe.min) end
 
--- Everything needed for the shopping list, as { itemID, need, have, bank }, in the order first used.
+-- Everything needed for the shopping list, as { itemID, need, have, bank }, in your order.
 -- have can be used now; bank has to be fetched first.
 function ns.Materials()
   local materials, byItem = {}, {}
@@ -168,7 +174,29 @@ function ns.Materials()
       Need(reagent, reagent[1] * ns.CraftsNeeded(recipe, entry.n))
     end
   end
+
+  -- Those you've put in order come first; any others follow in the order first used.
+  local position = {}
+  for i, itemID in ipairs(ns.charDB.materialOrder) do position[itemID] = i end
+  local ordered = #ns.charDB.materialOrder
+  for i, material in ipairs(materials) do
+    position[material.itemID] = position[material.itemID] or ordered + i
+  end
+  table.sort(materials, function(a, b) return position[a.itemID] < position[b.itemID] end)
   return materials
+end
+
+-- Moves a material before another one, or to the end. Materials that aren't needed now keep their order
+-- among themselves for when they're needed again.
+function ns.MoveMaterial(itemID, before)
+  local order = {}
+  for i, material in ipairs(ns.Materials()) do order[i] = material.itemID end
+  for _, other in ipairs(ns.charDB.materialOrder) do
+    if not tContains(order, other) then table.insert(order, other) end
+  end
+  if not before then before = order[#ns.Materials() + 1] end
+  ns.charDB.materialOrder = order
+  ns.MoveBefore(order, itemID, before)
 end
 
 -- How many you have in your bags and bank together.

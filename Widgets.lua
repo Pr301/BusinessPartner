@@ -74,7 +74,9 @@ end
 local editing -- the number box being typed in
 
 -- Lists are rebuilt on every refresh, which would interrupt typing, so pages wait while this is true.
-function ns.IsEditing() return editing ~= nil end
+local dragging = false -- a row is being moved; see MakeSortable
+
+function ns.IsEditing() return editing ~= nil or dragging end
 
 -- A number box with - and + buttons. onChange(n) is called when a number has been entered.
 function ns.CreateCountBox(parent, onChange)
@@ -127,14 +129,100 @@ function ns.CreateCountBox(parent, onChange)
   return box
 end
 
+local SCROLL_EDGE, SCROLL_DELAY = 14, 0.15 -- dragging this close to the edge scrolls
+local DROP_MARGIN = 30 -- dropping further away than this cancels
+
+-- Lets rows be dragged to another place. Returns a function to call for each new row.
+--
+-- The page isn't redrawn while dragging. Scrolling can hand the dragged row to other data, so the drop is
+-- noticed by watching the mouse button instead of with the row's OnDragStop.
+local function MakeSortable(list, onMove)
+  local marker = CreateFrame("Frame", nil, list) -- shown while dragging
+  marker:SetFrameLevel(list:GetFrameLevel() + 50)
+  marker:SetHeight(2)
+  marker:Hide()
+  local line = marker:CreateTexture(nil, "OVERLAY")
+  line:SetAllPoints()
+  line:SetColorTexture(1, 0.82, 0)
+
+  local dragged, target, scrollWait -- target: index to drop before, or nil if the cursor is elsewhere
+
+  -- Finds the gap nearest to the cursor and puts the line there.
+  local function UpdateTarget(y)
+    local below, belowRow, last, lastRow
+    for _, row in list:EnumerateFrames() do
+      row:SetAlpha(row.data == dragged and 0.4 or 1)
+      local index = tIndexOf(list.items, row.data)
+      local _, center = row:GetCenter()
+      if index and center then
+        if center < y and (not below or index < below) then below, belowRow = index, row end
+        if not last or index > last then last, lastRow = index, row end
+      end
+    end
+    target = below or last and last + 1
+    marker:ClearAllPoints()
+    local row, edge = belowRow or lastRow, belowRow and "TOP" or "BOTTOM"
+    if row then
+      marker:SetPoint(edge .. "LEFT", row, edge .. "LEFT")
+      marker:SetPoint(edge .. "RIGHT", row, edge .. "RIGHT")
+    end
+  end
+
+  marker:SetScript("OnUpdate", function(self, elapsed)
+    if not IsMouseButtonDown("LeftButton") then
+      local data, index = dragged, target
+      self:Hide()
+      if index then onMove(data, list.items[index]) end
+      return
+    end
+    local _, y = GetCursorPosition()
+    y = y / list:GetEffectiveScale()
+    local isOver = list:IsMouseOver(DROP_MARGIN, -DROP_MARGIN, -DROP_MARGIN, DROP_MARGIN)
+    line:SetShown(isOver)
+    UpdateTarget(y)
+    if not isOver then
+      target = nil
+      return
+    end
+    scrollWait = scrollWait - elapsed
+    if scrollWait <= 0 then
+      scrollWait = SCROLL_DELAY
+      if y > list:GetTop() - SCROLL_EDGE then
+        list:ScrollDecrease()
+      elseif y < list:GetBottom() + SCROLL_EDGE then
+        list:ScrollIncrease()
+      end
+    end
+  end)
+  marker:SetScript("OnHide", function(self) -- dropped, or the window was closed
+    self:Hide()
+    dragged, target, dragging = nil, nil, false
+    for _, row in list:EnumerateFrames() do row:SetAlpha(1) end
+    ns.Refresh()
+  end)
+
+  return function(row)
+    row:RegisterForDrag("LeftButton")
+    row:SetScript("OnDragStart", function(self)
+      if editing then editing:ClearFocus() end
+      GameTooltip:Hide()
+      dragged, target, scrollWait, dragging = self.data, nil, SCROLL_DELAY, true
+      marker:Show()
+    end)
+  end
+end
+
 -- A scrolling list of same-height rows. build(row) runs once per row, update(row, data) whenever it
 -- shows other data. Call list:SetItems with an array of tables.
-function ns.CreateList(parent, rowHeight, build, update)
+-- With onMove, rows can be dragged; it's called with the data of the row and of the one it was dropped
+-- before, which is nil at the end.
+function ns.CreateList(parent, rowHeight, build, update, onMove)
   local list = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
   local bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
   bar:SetPoint("TOPLEFT", list, "TOPRIGHT", 6, -2)
   bar:SetPoint("BOTTOMLEFT", list, "BOTTOMRIGHT", 6, 2)
 
+  local setUpDragging = onMove and MakeSortable(list, onMove)
   local view = CreateScrollBoxListLinearView()
   view:SetElementExtent(rowHeight)
   view:SetElementInitializer("Button", function(row, data)
@@ -148,13 +236,16 @@ function ns.CreateList(parent, rowHeight, build, update)
       highlight:SetAllPoints()
       highlight:SetColorTexture(1, 1, 1, 0.08)
       build(row)
+      if setUpDragging then setUpDragging(row) end
     end
     row.data = data
+    row:SetAlpha(1)
     update(row, data)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(list, bar, view)
 
   function list:SetItems(items)
+    self.items = items
     self:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
   end
   return list

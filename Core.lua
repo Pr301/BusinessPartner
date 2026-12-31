@@ -3,7 +3,7 @@ local ADDON, ns = ...
 -- Saved data, events and the slash command.
 --
 -- BusinessPartnerDB (account): professions (the recipe catalog), chars (who knows what), lists.
--- BusinessPartnerCharDB (character): the shopping list, filters and the tracker's state.
+-- BusinessPartnerCharDB (character): the shopping list, the order of its materials, filters and the tracker's state.
 
 ns.TITLE = "BusinessPartner"
 
@@ -27,6 +27,18 @@ function ns.On(event, handler, unit)
     if unit then eventFrame:RegisterUnitEvent(event, unit) else eventFrame:RegisterEvent(event) end
   end
   table.insert(handlers[event], handler)
+end
+
+---------------------------------------------------------------------------
+-- Ordering
+---------------------------------------------------------------------------
+
+-- Moves a value in an array to just before another one, or to the end if that's nil or gone.
+function ns.MoveBefore(array, value, before)
+  if value == before or not tContains(array, value) then return end
+  tDeleteItem(array, value)
+  table.insert(array, before and tIndexOf(array, before) or #array + 1, value)
+  ns.Refresh()
 end
 
 ---------------------------------------------------------------------------
@@ -64,7 +76,9 @@ end
 
 ns.On("PLAYER_LOGIN", function()
   BusinessPartnerDB = Defaults(BusinessPartnerDB, { professions = {}, chars = {}, lists = {} })
-  BusinessPartnerCharDB = Defaults(BusinessPartnerCharDB, { shopping = {}, knownOnly = true, showTracker = true })
+  BusinessPartnerCharDB = Defaults(BusinessPartnerCharDB, {
+    shopping = {}, materialOrder = {}, knownOnly = true, showTracker = true,
+  })
   ns.db, ns.charDB = BusinessPartnerDB, BusinessPartnerCharDB
 
   -- First names aren't unique in WoW Forever, so characters are kept by GUID.
