@@ -126,14 +126,14 @@ local function UpdateRecipeRow(row, data)
   local color = { 1, 1, 1 } -- enchants can't be in stock
   if item then
     local bags, bank = ns.CountInBags(item), ns.CountInBank(item)
-    info = string.format("%s, %d in bags, %d in bank", info, bags, bank)
+    info = string.format("%s   %s %d   %s %d", info, ns.ItemIconText(BAG, 12), bags, ns.ItemIconText(COINS, 12), bank)
     stock = bags + bank .. " /"
     color = TargetColor(bags + bank, target)
   end
   row.name:SetTextColor(unpack(color))
   row.stock:SetTextColor(unpack(color))
   local wanted = ns.ShoppingCount(data.id)
-  if wanted > 0 then info = info .. ", " .. wanted .. " on shopping list" end
+  if wanted > 0 then info = info .. "   " .. ns.IconText("cart", 12) .. " " .. wanted end
   row.info:SetText(info)
   row.stock:SetText(stock)
 end
