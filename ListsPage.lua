@@ -3,7 +3,7 @@ local _, ns = ...
 -- Your own recipe lists, e.g. "Damage" with elixirs and food. A list can mix professions and
 -- items that aren't crafted. Everything has a target: how many you want in your bags and bank.
 
-local page, listNames, recipeList, title, emptyText, dropTarget
+local page, listNames, recipeList, title, emptyText, dropTarget, hideMetBox
 local bankButtons = {} -- work only while the bank is open
 local listButtons = {} -- shown only while a list is selected
 local selectedList
@@ -210,8 +210,16 @@ local function CreateRecipePanel()
     "Move the target quantities to the bank, or the whole stock where All is checked.\n"
     .. "What you keep in your bags stays there.", true)
   toBank:SetPoint("LEFT", toBags, "RIGHT", 4, 0)
-  listButtons = { delete, rename, addAll, toBags, toBank, unpack(headings) }
+  hideMetBox = ns.CreateCheckbox(page, "Hide items with target met", function(checked)
+    ns.charDB.hideTargetMet = checked
+    ns.Refresh()
+  end)
+  hideMetBox:SetPoint("LEFT", toBank, "RIGHT", 8, 0)
+  listButtons = { delete, rename, addAll, toBags, toBank, hideMetBox, unpack(headings) }
 end
+
+-- Enchants can't be in stock, so they never meet their target.
+local function IsTargetMet(id) return ns.ItemOf(id) ~= nil and ns.MissingForTarget(selectedList, id) == 0 end
 
 function ns.CreateListsPage(parent)
   page = CreateFrame("Frame", nil, parent)
@@ -222,14 +230,19 @@ function ns.CreateListsPage(parent)
     if not tContains(ns.db.lists, selectedList) then selectedList = ns.db.lists[1] end
     local names, recipes = {}, {}
     for i, list in ipairs(ns.db.lists) do names[i] = { list = list } end
-    for i, id in ipairs(selectedList and selectedList.recipes or {}) do recipes[i] = { id = id } end
+    local all = selectedList and selectedList.recipes or {}
+    for _, id in ipairs(all) do
+      if not ns.charDB.hideTargetMet or not IsTargetMet(id) then table.insert(recipes, { id = id }) end
+    end
     listNames:SetItems(names)
     recipeList:SetItems(recipes)
 
     title:SetText(selectedList and selectedList.name or "")
     for _, region in ipairs(listButtons) do region:SetShown(selectedList ~= nil) end
     for _, button in ipairs(bankButtons) do button:SetEnabled(ns.IsBankOpen() and not ns.IsMovingItems()) end
-    emptyText:SetText(selectedList and "Drag items here, or press Lists... on a recipe."
+    hideMetBox:SetChecked(ns.charDB.hideTargetMet == true)
+    emptyText:SetText(#all > 0 and "You have the target of everything on this list."
+      or selectedList and "Drag items here, or press Lists... on a recipe."
       or "Make a list for recipes you use together, like Damage or Healing.")
     emptyText:SetShown(#recipes == 0)
     dropTarget:Update()
