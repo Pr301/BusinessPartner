@@ -2,9 +2,11 @@ local _, ns = ...
 
 -- Recipe lists, shared by all characters, and this character's shopping list.
 --
--- lists = { { name, recipes = { id, ... }, targets = { [id] = n }, whole = { [id] = true } }, ... }
+-- lists = { { name, recipes = { id, ... }, targets = { [id] = n }, whole = { [id] = true },
+--             keep = { [id] = n } }, ... }
 --   targets: how many of each to keep in stock; 1 if not set
 --   whole: set if moving to or from the bank moves the whole stock instead of the target quantity
+--   keep: how many stay in the bags when moving to the bank; 0 if not set
 -- shopping = { { id, n }, ... }
 --
 -- An ID is a recipe ID, or a negative item ID for an item that's bought or gathered instead of made.
@@ -65,6 +67,7 @@ function ns.ToggleInList(list, id)
     tDeleteItem(list.recipes, id)
     if list.targets then list.targets[id] = nil end
     if list.whole then list.whole[id] = nil end
+    if list.keep then list.keep[id] = nil end
   else
     table.insert(list.recipes, id)
   end
@@ -84,6 +87,14 @@ function ns.MovesWholeStock(list, id) return list.whole ~= nil and list.whole[id
 function ns.SetMovesWholeStock(list, id, whole)
   list.whole = list.whole or {}
   list.whole[id] = whole or nil
+  ns.Refresh()
+end
+
+function ns.KeepInBags(list, id) return list.keep and list.keep[id] or 0 end
+
+function ns.SetKeepInBags(list, id, n)
+  list.keep = list.keep or {}
+  list.keep[id] = n > 0 and n or nil
   ns.Refresh()
 end
 

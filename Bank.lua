@@ -121,39 +121,49 @@ local function Pass()
   C_Timer.After(PASS_DELAY, Pass)
 end
 
--- How many of each of the list's items to move at most (math.huge for the whole stock), and their ranks.
-local function Wanted(list)
-  local wanted, rank = {}, {}
+-- For each of the list's items: how many to move at most (math.huge for the whole stock), how many to
+-- keep in the bags, and its rank.
+local function ReadList(list)
+  local wanted, keepInBags, rank = {}, {}, {}
   for i, id in ipairs(list.recipes) do
     local item = ns.ItemOf(id)
     if item then
       wanted[item] = math.max(wanted[item] or 0, ns.MovesWholeStock(list, id) and math.huge or ns.Target(list, id))
+      keepInBags[item] = math.max(keepInBags[item] or 0, ns.KeepInBags(list, id))
       rank[item] = rank[item] or i
     end
   end
-  return wanted, rank
+  return wanted, keepInBags, rank
 end
 
 -- Moves the list's items. Those set to move the whole stock move completely. Of the others, the bags are
--- filled up to the target, and at most the target quantity goes to the bank.
+-- filled up to the target, and at most the target quantity goes to the bank. What's to be kept in the
+-- bags never goes to the bank.
 function ns.MoveListItems(list, toBank)
   if job or not ns.IsBankOpen() then return end
   local from, to = toBank and BAGS or BANK, toBank and BANK or BAGS
-  local wanted, rank = Wanted(list)
+  local wanted, keepInBags, rank = ReadList(list)
   local _, available = FindStacks(from, rank)
   local _, present = FindStacks(to, rank)
 
   local keep, total, anyAvailable = {}, 0, false
   for itemID, n in pairs(wanted) do
-    if not toBank then n = math.max(0, n - present[itemID]) end
-    local moving = math.min(available[itemID], n)
+    local movable = available[itemID]
+    if toBank then
+      movable = math.max(0, movable - keepInBags[itemID])
+    else
+      n = math.max(0, n - present[itemID])
+    end
+    local moving = math.min(movable, n)
     keep[itemID] = available[itemID] - moving
     total = total + moving
     anyAvailable = anyAvailable or available[itemID] > 0
   end
   if total == 0 then
-    return ns.Print(anyAvailable and "Your bags already have what " .. list.name .. " needs."
-      or string.format("Nothing from %s is in your %s.", list.name, toBank and "bags" or "bank"))
+    local text = not anyAvailable and "Nothing from %s is in your " .. (toBank and "bags." or "bank.")
+      or toBank and "Your bags only have what you keep there from %s."
+      or "Your bags already have what %s needs."
+    return ns.Print(text:format(list.name))
   end
   job = { keep = keep, rank = rank, from = from, to = to, start = total, left = total, idle = 0 }
   Pass()

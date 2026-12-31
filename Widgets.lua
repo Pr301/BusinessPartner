@@ -35,11 +35,26 @@ function ns.CreateText(parent, font, justify)
   return text
 end
 
+local editing -- the number box being typed in
+
+-- Lists are rebuilt on every refresh, which would interrupt typing, so pages wait while this is true.
+local dragging = false -- a row is being moved; see MakeSortable
+
+function ns.IsEditing() return editing ~= nil or dragging end
+
+-- Clicking elsewhere doesn't end typing by itself, so buttons do this first to use the number typed.
+local function FinishEditing()
+  if editing then editing:ClearFocus() end
+end
+
 function ns.CreateButton(parent, text, width, onClick)
   local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   button:SetSize(width, 22)
   button:SetText(text)
-  button:SetScript("OnClick", onClick)
+  button:SetScript("OnClick", function()
+    FinishEditing()
+    onClick(button)
+  end)
   return button
 end
 
@@ -50,7 +65,10 @@ function ns.CreateCheckbox(parent, text, onClick)
   label:SetPoint("LEFT", box, "RIGHT", 2, 0)
   label:SetText(text)
   box:SetHitRectInsets(0, -label:GetStringWidth() - 4, 0, 0)
-  box:SetScript("OnClick", function(self) onClick(self:GetChecked()) end)
+  box:SetScript("OnClick", function(self)
+    FinishEditing()
+    onClick(self:GetChecked())
+  end)
   return box
 end
 
@@ -61,7 +79,10 @@ function ns.CreateRowButton(row, text, tooltip, onClick)
   button:SetNormalFontObject("GameFontNormal")
   button:SetHighlightFontObject("GameFontHighlight")
   button:SetText(text)
-  button:SetScript("OnClick", function() onClick(row) end)
+  button:SetScript("OnClick", function()
+    FinishEditing()
+    onClick(row)
+  end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(tooltip)
@@ -71,31 +92,23 @@ function ns.CreateRowButton(row, text, tooltip, onClick)
   return button
 end
 
-local editing -- the number box being typed in
-
--- Lists are rebuilt on every refresh, which would interrupt typing, so pages wait while this is true.
-local dragging = false -- a row is being moved; see MakeSortable
-
-function ns.IsEditing() return editing ~= nil or dragging end
-
--- A number box with - and + buttons. onChange(n) is called when a number has been entered.
-function ns.CreateCountBox(parent, onChange)
+-- A box to type a number in. onChange(n) is called when a different number has been entered.
+function ns.CreateNumberBox(parent, minimum, onChange)
   local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
   box:SetSize(36, 20)
   box:SetAutoFocus(false)
   box:SetNumeric(true)
   box:SetMaxLetters(4)
   box:SetJustifyH("CENTER")
-  box.count = 1
 
   function box:SetCount(n)
     self.count = n
     self:SetText(tostring(n))
   end
-  local function Commit(n)
-    n = math.max(1, n)
-    local changed = n ~= box.count
-    box:SetCount(n)
+  function box:Commit(n)
+    n = math.max(minimum, n)
+    local changed = n ~= self.count
+    self:SetCount(n)
     if changed and onChange then onChange(n) end
   end
 
@@ -106,7 +119,7 @@ function ns.CreateCountBox(parent, onChange)
   box:SetScript("OnEditFocusLost", function(self)
     editing = nil
     self:HighlightText(0, 0)
-    Commit(tonumber(self:GetText()) or self.count)
+    self:Commit(tonumber(self:GetText()) or self.count)
     ns.Refresh()
   end)
   box:SetScript("OnEnterPressed", box.ClearFocus)
@@ -115,17 +128,22 @@ function ns.CreateCountBox(parent, onChange)
     self:ClearFocus()
   end)
 
+  box:SetCount(minimum)
+  return box
+end
+
+-- A number box with - and + buttons, for at least 1.
+function ns.CreateCountBox(parent, onChange)
+  local box = ns.CreateNumberBox(parent, 1, onChange)
   local function Step(delta)
     return function()
-      if box:HasFocus() then box:ClearFocus() end
-      Commit(box.count + delta * (IsShiftKeyDown() and 10 or 1))
+      box:Commit(box.count + delta * (IsShiftKeyDown() and 10 or 1))
     end
   end
   box.minus = ns.CreateRowButton(parent, "-", "One less (Shift: 10)", Step(-1))
   box.minus:SetPoint("RIGHT", box, "LEFT", -6, 0)
   box.plus = ns.CreateRowButton(parent, "+", "One more (Shift: 10)", Step(1))
   box.plus:SetPoint("LEFT", box, "RIGHT", 1, 0)
-  box:SetCount(1)
   return box
 end
 
@@ -204,7 +222,7 @@ local function MakeSortable(list, onMove)
   return function(row)
     row:RegisterForDrag("LeftButton")
     row:SetScript("OnDragStart", function(self)
-      if editing then editing:ClearFocus() end
+      FinishEditing()
       GameTooltip:Hide()
       dragged, target, scrollWait, dragging = self.data, nil, SCROLL_DELAY, true
       marker:Show()
