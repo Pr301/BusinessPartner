@@ -47,8 +47,7 @@ function ns.MaterialCostText(recipe, n)
   return sum:Text()
 end
 
--- Returns the cost of buying the items on the shopping list, of all materials, and of the materials you
--- don't have. If something on the list is also a material for something else on it, it's made rather than
+-- Returns the cost of buying the items on the shopping list, and of the materials you don't have. If something on the list is also a material for something else on it, it's made rather than
 -- bought: it doesn't count as a material, and as an item only what's left over counts.
 function ns.ShoppingCostTexts(materials)
   local made, needed = {}, {}
@@ -57,11 +56,10 @@ function ns.ShoppingCostTexts(materials)
     if item then made[item] = (made[item] or 0) + entry.n end
   end
 
-  local items, all, missing = CreateSum(), CreateSum(), CreateSum()
+  local items, missing = CreateSum(), CreateSum()
   for _, material in ipairs(materials) do
     local id, making = material.itemID, made[material.itemID] or 0
     needed[id] = material.need
-    all:Add(id, material.need - making)
     missing:Add(id, ns.MissingMaterial(material) - making)
   end
   for _, entry in ipairs(ns.charDB.shopping) do
@@ -70,7 +68,7 @@ function ns.ShoppingCostTexts(materials)
     if used > 0 then needed[item] = needed[item] - used end
     items:Add(item, entry.n - used)
   end
-  return items:Text(), all:Text(), missing:Text()
+  return items:Text(), missing:Text()
 end
 
 ns.On("PLAYER_LOGIN", function()

@@ -200,13 +200,8 @@ end
 
 function ns.MaterialHint(material)
   local id, hint = ns.ProducerOf(material.itemID), ns.BankHint(material.have, material.bank)
-  local price, missing = ns.Price(material.itemID), ns.MissingMaterial(material)
-  if price then
-    hint = (hint and hint .. "\n" or "") .. "Price for one: " .. ns.MoneyText(price)
-    if missing > 0 then
-      hint = string.format("%s\nThe %d you don't have: %s", hint, missing, ns.MoneyText(price * missing))
-    end
-  end
+  local price = ns.Price(material.itemID)
+  if price then hint = (hint and hint .. "\n" or "") .. "Price for one: " .. ns.MoneyText(price) end
   if ns.MissingMaterial(material) > 0 and id and ns.IsKnown(id) then
     hint = (hint and hint .. "\n" or "") .. "Click to put the missing ones on your shopping list."
   end

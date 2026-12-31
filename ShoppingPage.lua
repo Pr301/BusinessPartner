@@ -35,9 +35,9 @@ function ns.UpdateCraftButton(button, text)
   end
 end
 
--- Empty without Auctionator.
+-- Empty without Auctionator, or if there's nothing to buy.
 local function CostText(itemID, n)
-  if not ns.HasPrices() or not itemID then return "" end
+  if not ns.HasPrices() or not itemID or n <= 0 then return "" end
   local cost = ns.Cost(itemID, n)
   return cost and ns.MoneyText(cost) or "|cff808080No price|r"
 end
@@ -115,7 +115,7 @@ local function UpdateMaterialRow(row, material)
   row.icon:SetTexture(C_Item.GetItemIconByID(material.itemID))
   row.name:SetText(ns.ItemName(material.itemID))
   ns.SetStock(row.count, ns.MaterialTotal(material), material.need)
-  row.cost:SetText(CostText(material.itemID, material.need))
+  row.cost:SetText(CostText(material.itemID, ns.MissingMaterial(material)))
 end
 
 local function CreateHeading(text, x)
@@ -177,9 +177,9 @@ function ns.CreateShoppingPage(parent)
     local materials = ns.Materials()
     materialList:SetItems(materials)
     if itemTotal then
-      local buying, all, missing = ns.ShoppingCostTexts(materials)
+      local buying, missing = ns.ShoppingCostTexts(materials)
       itemTotal:SetText(#items > 0 and "Buying these instead: " .. buying or "")
-      materialTotal:SetText(#items > 0 and "Total: " .. all .. "   Missing: " .. missing or "")
+      materialTotal:SetText(#items > 0 and "Missing materials: " .. missing or "")
     end
     emptyText:SetShown(#items == 0)
     clearButton:SetEnabled(#items > 0)

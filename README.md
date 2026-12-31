@@ -36,7 +36,7 @@ Each character has their own shopping list. Items count down as you craft them, 
 
 ### Prices
 
-If [Auctionator](https://www.curseforge.com/wow/addons/auctionator) is installed, the shopping list shows what every item and material costs for the quantity on the list. Below the materials are the cost of all of them and of only the ones you don't have; below the items is what buying them ready-made would cost. Hover over a row for the price of one, and for what the materials of an item cost.
+If [Auctionator](https://www.curseforge.com/wow/addons/auctionator) is installed, the shopping list shows what every item costs for the quantity on the list, and what the materials you're missing cost: with 7 of 10, the price is for 3. Below the materials is the total for the missing ones; below the items is what buying them ready-made would cost. Hover over a row for the price of one, and for what the materials of an item cost.
 
 Prices are the last ones Auctionator saw at the auction house, or a vendor's price if that's lower, so scan now and then. `+ ?` after a total means some prices aren't known, or that something, like an enchant, can't be bought. Something you're making as a material for something else on the list isn't counted twice.
 
