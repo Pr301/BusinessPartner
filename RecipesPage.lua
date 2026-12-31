@@ -31,8 +31,9 @@ local function BuildItems()
   for skill, profession in pairs(ns.db.professions) do
     if not shownSkill or shownSkill == skill then
       for id, recipe in pairs(profession.recipes) do
-        local craftable = (not ns.charDB.knownOnly or ns.IsKnownByAnyone(id)) and Matches(recipe, search)
-          and ns.CraftableCount(recipe)
+        local shown = ns.ExistsInForever(id) and (not ns.charDB.knownOnly or ns.IsKnownByAnyone(id))
+          and (not ns.charDB.starredOnly or ns.IsStarred(id)) and Matches(recipe, search)
+        local craftable = shown and ns.CraftableCount(recipe)
         if craftable and (not ns.charDB.makeableOnly or (craftable > 0 and ns.IsKnown(id))) then
           local category = profession.categories[recipe.category]
           local key = shownSkill and skill .. ":" .. recipe.category or tostring(skill)
@@ -76,8 +77,12 @@ local function BuildRow(row)
   row.icon:SetSize(16, 16)
   row.icon:SetPoint("LEFT", 16, 0)
   row.count = ns.CreateText(row, nil, "RIGHT")
-  row.count:SetPoint("RIGHT", -6, 0)
+  row.count:SetPoint("RIGHT", -26, 0)
   row.text = ns.CreateText(row, "GameFontHighlight")
+  row.star = ns.CreateRowButton(row, ns.IconText("star", 14), "Star or unstar this recipe", function()
+    ns.SetStarred(row.data.id, not ns.IsStarred(row.data.id))
+  end)
+  row.star:SetPoint("RIGHT", -2, 0)
 
   row:SetScript("OnClick", function(self)
     local data = self.data
@@ -97,6 +102,7 @@ end
 local function UpdateRow(row, data)
   local isHeading = data.heading ~= nil
   row.icon:SetShown(not isHeading)
+  row.star:SetShown(not isHeading)
   row.selected:SetShown(not isHeading and data.id == selectedRecipe)
   row.text:ClearAllPoints()
   row.text:SetPoint("LEFT", isHeading and 6 or 38, 0)
@@ -105,14 +111,13 @@ local function UpdateRow(row, data)
     row.text:SetText((data.collapsed and "+ " or "- ") .. data.heading)
     row.text:SetTextColor(1, 0.82, 0)
     row.count:SetText(tostring(data.count))
-    row.count:SetTextColor(0.5, 0.5, 0.5)
   else
     row.icon:SetTexture(ns.Recipe(data.id).icon)
     row.text:SetText(data.name)
     row.text:SetTextColor(unpack(ns.RecipeColor(data.id)))
     local show = data.craftable > 0 and data.craftable < math.huge
     row.count:SetText(show and "[" .. data.craftable .. "]" or "")
-    row.count:SetTextColor(1, 1, 1)
+    row.star:SetAlpha(ns.IsStarred(data.id) and 1 or 0.2)
   end
 end
 
@@ -362,12 +367,18 @@ function ns.CreateRecipesPage(parent)
   end)
   makeable:SetPoint("LEFT", known, "RIGHT", 100, 0)
   makeable:SetChecked(ns.charDB.makeableOnly or false)
+  local starred = ns.CreateCheckbox(page, ns.IconText("star", 14) .. " Starred", function(checked)
+    ns.charDB.starredOnly = checked
+    ns.Refresh()
+  end)
+  starred:SetPoint("LEFT", makeable, "RIGHT", 104, 0)
+  starred:SetChecked(ns.charDB.starredOnly or false)
 
   list = ns.CreateList(page, ROW_HEIGHT, BuildRow, UpdateRow)
   list:SetPoint("TOPLEFT", 12, -58)
   list:SetPoint("BOTTOMLEFT", 12, 12)
   list:SetWidth(340)
-  emptyText = ns.CreateText(page, "GameFontDisable", "CENTER")
+  emptyText = ns.CreateText(page, "GameFontHighlight", "CENTER")
   emptyText:SetPoint("CENTER", list)
   CreateDetails()
 

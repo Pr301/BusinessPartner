@@ -16,7 +16,9 @@ The first time, click each of your professions at the top of the window once. Th
 
 Browse by category or search all professions at once, by recipe or reagent name. Select a recipe to see its reagents, craft it, or add it to a list or the shopping list. Click a reagent to see how it's made.
 
-Names have the usual difficulty colors. Blue recipes are known by another of your characters, and red ones by none of them; untick **Known only** to see those.
+Names have the usual difficulty colors, with white instead of gray for recipes that no longer raise your skill. Blue recipes are known by another of your characters, and red ones by none of them; untick **Known only** to see those. Recipes left over in the game from other versions, such as Season of Discovery, are left out, unless one of your characters knows them.
+
+Click the star at the end of a row to star a recipe, and tick **Starred** to see only those. Stars are shared by all your characters. Recipes you mark as favorites in the game's own window get a star here too, but starring here doesn't change the game's favorites.
 
 ### Lists
 

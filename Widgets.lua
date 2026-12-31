@@ -2,8 +2,8 @@ local _, ns = ...
 
 -- Building blocks shared by the pages.
 
--- In the order of Enum.TradeskillRelativeDifficulty: orange, yellow, green, gray.
-local DIFFICULTY_COLORS = { [0] = { 1, 0.5, 0.25 }, { 1, 1, 0 }, { 0.25, 0.75, 0.25 }, { 0.6, 0.6, 0.6 } }
+-- In the order of Enum.TradeskillRelativeDifficulty: orange, yellow, green, and white instead of gray.
+local DIFFICULTY_COLORS = { [0] = { 1, 0.5, 0.25 }, { 1, 1, 0 }, { 0.25, 0.75, 0.25 }, { 1, 1, 1 } }
 local UNKNOWN_COLOR = { 0.7, 0.35, 0.35 }
 local ALT_COLOR = { 0.45, 0.65, 0.9 }
 

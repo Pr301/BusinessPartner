@@ -67,6 +67,16 @@ function ns.KnownBy(id)
   return names
 end
 
+-- Stars are shared by all your characters. The game's own favorites are added to them, but only work for
+-- known recipes while their profession is open, so starring here doesn't change the game's.
+-- starred[id] = true, or false if the star was removed, which keeps a game favorite from bringing it back.
+function ns.IsStarred(id) return ns.db.starred[id] == true end
+
+function ns.SetStarred(id, isStarred)
+  ns.db.starred[id] = isStarred
+  ns.Refresh()
+end
+
 -- A recipe that makes the item, preferring one this character knows.
 function ns.ProducerOf(itemID)
   local ids = producers[itemID]
@@ -74,7 +84,9 @@ function ns.ProducerOf(itemID)
   for _, id in ipairs(ids) do
     if ns.IsKnown(id) then return id end
   end
-  return ids[1]
+  for _, id in ipairs(ids) do
+    if ns.ExistsInForever(id) then return id end
+  end
 end
 
 -- The same, but only if one of your characters knows a recipe.
@@ -237,6 +249,7 @@ local function Scan()
         end
       end
       Index(id, skill, profession.recipes[id])
+      if recipeInfo.favorite and ns.db.starred[id] == nil and not IsForeign() then ns.db.starred[id] = true end
       if recipeInfo.learned then
         known[id] = recipeInfo.canSkillUp and recipeInfo.relativeDifficulty or Enum.TradeskillRelativeDifficulty.Trivial
       end
@@ -264,6 +277,8 @@ local function QueueScan()
 end
 
 ns.On("TRADE_SKILL_LIST_UPDATE", QueueScan)
+ns.On("TRADE_SKILL_FAVORITES_CHANGED", function(isFavorite, id) ns.SetStarred(id, isFavorite) end)
+
 ---------------------------------------------------------------------------
 -- Opening a profession without the game's own window
 ---------------------------------------------------------------------------
