@@ -1,11 +1,10 @@
 local _, ns = ...
 
--- The on-screen tracker: the shopping list's materials, looking like the game's quest tracker.
+-- The on-screen tracker: what's left to make and the materials you're missing, looking like the game's quest tracker.
 
 local WIDTH, HEADER_HEIGHT, LINE_GAP = 250, 32, 4
 local TITLE_COLOR = { 0.75, 0.61, 0 }
 local TEXT_COLOR = { 0.8, 0.8, 0.8 }
-local DONE_COLOR = { 0.6, 0.6, 0.6 }
 
 local tracker, body, minimize, craftButton, status
 local lines = {}
@@ -27,10 +26,6 @@ local function CreateLine(index)
   line.dash = line:CreateFontString(nil, "ARTWORK", Font("ObjectiveTrackerLineFont", "GameFontHighlight"))
   line.dash:SetPoint("TOPLEFT", 10, 0)
   line.dash:SetText("-")
-  line.check = line:CreateTexture(nil, "ARTWORK")
-  line.check:SetAtlas("ui-questtracker-tracker-check")
-  line.check:SetSize(14, 14)
-  line.check:SetPoint("TOPLEFT", 3, 0)
   line:SetScript("OnClick", function(self)
     if self.material then
       if not ns.HandleItemClick(self.material.itemID) then ns.ShopForMaterial(self.material) end
@@ -50,7 +45,7 @@ local function CreateLine(index)
   return line
 end
 
--- kind: "title", "open" (with a dash) or "done" (with a check mark)
+-- kind: "title" or "open" (with a dash)
 local function SetLine(index, y, kind, text)
   local line = lines[index] or CreateLine(index)
   local isTitle = kind == "title"
@@ -58,10 +53,9 @@ local function SetLine(index, y, kind, text)
   line.text:ClearAllPoints()
   line.text:SetPoint("TOPLEFT", isTitle and 4 or 20, 0)
   line.text:SetText(text)
-  line.text:SetTextColor(unpack(isTitle and TITLE_COLOR or kind == "done" and DONE_COLOR or TEXT_COLOR))
+  line.text:SetTextColor(unpack(isTitle and TITLE_COLOR or TEXT_COLOR))
   line.dash:SetShown(kind == "open")
   line.dash:SetTextColor(unpack(TEXT_COLOR))
-  line.check:SetShown(kind == "done")
   line:SetPoint("TOPLEFT", 0, -y)
   line:SetHeight(math.max(12, line.text:GetStringHeight()))
   line:EnableMouse(not isTitle)
@@ -84,15 +78,16 @@ local function RefreshLines()
       Add("open", entry.n .. " " .. ns.EntryName(entry.id)).recipe = entry.id
     end
   end
-  local materials = ns.Materials()
-  if #materials > 0 then
-    if index > 0 then y = y + 6 end
-    Add("title", "Materials")
-    for _, material in ipairs(materials) do
+  local hasTitle = false
+  for _, material in ipairs(ns.Materials()) do
+    if ns.MissingMaterial(material) > 0 then
+      if not hasTitle then
+        hasTitle = true
+        if index > 0 then y = y + 6 end
+        Add("title", "Materials")
+      end
       local total = ns.MaterialTotal(material)
-      local done = total >= material.need
-      local text = string.format("%d/%d %s", total, material.need, ns.ItemName(material.itemID))
-      Add(done and "done" or "open", text).material = material
+      Add("open", string.format("%d/%d %s", total, material.need, ns.ItemName(material.itemID))).material = material
     end
   end
   for i = index + 1, #lines do lines[i]:Hide() end

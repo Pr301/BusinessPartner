@@ -65,9 +65,10 @@ function ns.ShoppingCostTexts(materials)
   end
   for _, entry in ipairs(ns.charDB.shopping) do
     local item = ns.ItemOf(entry.id)
-    local used = item and made[item] and math.min(entry.n, needed[item] or 0) or 0
+    local count = ns.ShoppingCount(entry.id)
+    local used = item and made[item] and math.min(count, needed[item] or 0) or 0
     if used > 0 then needed[item] = needed[item] - used end
-    items:Add(item, entry.n - used)
+    items:Add(item, count - used)
   end
   return items:Text(), missing:Text()
 end

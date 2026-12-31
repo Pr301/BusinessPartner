@@ -83,7 +83,7 @@ local function UpdateEntryRow(row, data)
   row.name:SetTextColor(unpack(ns.RecipeColor(data.id)))
   local count, text = ns.CraftStatus(data.id, recipe and ns.CraftsNeeded(recipe, data.n) or 0)
   if ns.IsPlainItem(data.id) then
-    text = string.format("Buy or gather: you have %d of %d", ns.CountOwned(-data.id), data.n)
+    text = string.format("To buy or gather; you have %d", ns.CountOwned(-data.id))
   end
   row.status:SetText((recipe and ns.db.professions[ns.SkillOf(data.id)].name .. ": " or "") .. text)
   row.status:SetTextColor(unpack(count > 0 and ns.MET_COLOR or { 0.6, 0.6, 0.6 }))
@@ -175,7 +175,7 @@ function ns.CreateShoppingPage(parent)
 
   function page:Refresh()
     local items = {}
-    for i, entry in ipairs(ns.charDB.shopping) do items[i] = { id = entry.id, n = entry.n } end
+    for i, entry in ipairs(ns.charDB.shopping) do items[i] = { id = entry.id, n = ns.ShoppingCount(entry.id) } end
     entryList:SetItems(items)
     local materials = ns.Materials()
     materialList:SetItems(materials)

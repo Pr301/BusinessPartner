@@ -7,8 +7,9 @@ local _, ns = ...
 -- shopping = { { id, n }, ... }
 --
 -- An ID is a recipe ID, or a negative item ID for an item that's bought or gathered instead of made.
--- On the shopping list, n is how many are still to be made for a recipe, but how many you want to have
--- in total for an item: crafts can be counted as they happen, other ways of getting items can't.
+-- On the shopping list, a recipe's n is how many are still to be made. An item's n is how many you'll have
+-- in total once you've got them all: crafts can be counted as they happen, other ways of getting items
+-- can't. ShoppingCount and SetShoppingCount hide this: for both, their count is how many are still to get.
 
 ---------------------------------------------------------------------------
 -- Entries: recipes and plain items
@@ -87,7 +88,7 @@ end
 function ns.ShopForTarget(list, id)
   local missing = ns.MissingForTarget(list, id)
   if missing == 0 then return false end
-  ns.ShopForAtLeast(id, ns.IsPlainItem(id) and ns.Target(list, id) or missing)
+  ns.ShopForAtLeast(id, missing)
   return true
 end
 
@@ -106,22 +107,24 @@ function ns.MoveShoppingEntry(id, before)
   ns.MoveBefore(ns.charDB.shopping, FindEntry(id), before and FindEntry(before))
 end
 
--- Sets the count of an entry; 0 removes it.
+-- Sets how many are still to be made or bought; 0 removes the entry.
 function ns.SetShoppingCount(id, n)
   local entry, index = FindEntry(id)
+  local stored = ns.IsPlainItem(id) and ns.CountOwned(-id) + n or n
   if n <= 0 then
     if entry then table.remove(ns.charDB.shopping, index) end
   elseif entry then
-    entry.n = n
+    entry.n = stored
   else
-    table.insert(ns.charDB.shopping, { id = id, n = n })
+    table.insert(ns.charDB.shopping, { id = id, n = stored })
   end
   ns.Refresh()
 end
 
 function ns.ShoppingCount(id)
   local entry = FindEntry(id)
-  return entry and entry.n or 0
+  if not entry then return 0 end
+  return ns.IsPlainItem(id) and math.max(0, entry.n - ns.CountOwned(-id)) or entry.n
 end
 
 function ns.AddToShopping(id, n) ns.SetShoppingCount(id, ns.ShoppingCount(id) + n) end

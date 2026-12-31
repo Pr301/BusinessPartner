@@ -22,7 +22,7 @@ Names have the usual difficulty colors. Blue recipes are known by another of you
 
 Make lists that mix professions, such as Damage with elixirs and food, or Healing. Select a recipe and press **Lists...** to tick the lists it belongs on. Lists and their targets are shared by all your characters. Drag lists, or the items on them, to change their order.
 
-You can also drag any item from your bags, bank or a merchant onto a list. If one of your characters can make it, its recipe is added; otherwise the item itself is. On the shopping list, such items are something to buy or gather: they're counted with the materials and disappear once you have enough.
+You can also drag any item from your bags, bank or a merchant onto a list. If one of your characters can make it, its recipe is added; otherwise the item itself is. On the shopping list, such items are something to buy or gather: the count is how many you still have to get, they're listed with the materials too, and they disappear once you have enough.
 
 Set a target for everything on a list: how many you want to have. The list shows how many are in your bags and bank, and **Add missing to shopping list** adds what it takes to reach the targets. Pressing it again doesn't add them twice.
 
@@ -30,7 +30,7 @@ While your bank is open, **Bank to bags** and **Bags to bank** move everything o
 
 ### Shopping list
 
-Set how many of each item you want. The materials for all of them are added up here and in a tracker on your screen that looks like the quest tracker. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
+Set how many of each item you want. The materials for all of them are added up here. A tracker on your screen, which looks like the quest tracker, shows the ones you're still missing. Quantities are the total in your bags and bank; hover over a material to see how many are in each. You usually have to fetch bank materials before you can craft with them. Drag the tracker by its header to move it. Click a missing material that you can craft yourself, such as a bolt of cloth, to put it on the list too.
 
 Drag items and materials to change their order. The tracker uses the same order, and **Craft all** goes through the items in it where it can.
 
